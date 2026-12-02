@@ -2,7 +2,7 @@
 
 **English** · [简体中文](ENVIRONMENT.zh-CN.md)
 
-Languages synchronized 2026-11-29. [Verified workflow commit](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914).
+Languages synchronized 2026-12-02. [CPU reference verification commit](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914).
 
 [Repository home](../README.md#contents)
 
@@ -32,8 +32,8 @@ source "$HOME/miniforge3/etc/profile.d/conda.sh"
 ```bash
 conda create -n docktools --override-channels -c conda-forge python=3.11 vina=1.2.7 \
   meeko=0.8.0 rdkit=2026.03.1 gemmi=0.7.5 openbabel=3.2.1
-conda create -n ligandtools --override-channels -c conda-forge ambertools acpype openbabel
-conda create -n gmx-cpu --override-channels -c conda-forge gromacs=2026.3
+conda create -n ligandtools --override-channels -c conda-forge ambertools acpype openbabel rdkit=2026.03.1
+conda create -n gmx-cpu --override-channels -c conda-forge python=3.11 gromacs=2026.3
 
 conda activate docktools
 vina --version
@@ -136,8 +136,10 @@ Run the manual comparison from the repository root. The ordering repair is limit
 ```bash
 conda activate docktools
 python scripts/example_io.py order-example examples/1iep/1iep_receptorH.pdb 1iep_receptor_ordered.pdb
-mk_prepare_receptor.py --read_pdb 1iep_receptor_ordered.pdb -o 1iep_receptor -p -v  --box_size 20 20 20 --box_center 15.190 53.903 16.917
-mk_prepare_ligand.py -i examples/1iep/1iep_ligand.sdf -o 1iep_ligand.pdbqt
+mk_prepare_receptor.py --read_pdb 1iep_receptor_ordered.pdb -o 1iep_receptor -p -v  --box_size 20 20 20 --box_center 15.190 53.903 16.917 \
+  --write_pdb 1iep_receptor_prepared.pdb &&
+  python scripts/check_histidines.py 1iep_receptor_ordered.pdb 1iep_receptor_prepared.pdb &&
+  mk_prepare_ligand.py -i examples/1iep/1iep_ligand.sdf -o 1iep_ligand.pdbqt
 ```
 
 **CPU: AutoDock Vina**

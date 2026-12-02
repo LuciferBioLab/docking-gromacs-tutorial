@@ -2,7 +2,7 @@
 
 [English](TROUBLESHOOTING.md) · **简体中文**
 
-中英文同步于 2026-11-29。[已验证的工作流提交](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914)。
+中英文同步于 2026-12-02。[CPU 参考流程验证提交](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914)。
 
 [仓库首页](../README.zh-CN.md#contents)
 
@@ -15,8 +15,8 @@
 | 分组已选到配体，但报 `has no donors AND has no acceptors` | 配体 topology（拓扑）缺元素字段 | [核对原子序数](#atomic-number-analysis) |
 | `ValueError: interrupted residues in PDB: {'A:438'}` | 固定公开示例有一条乱序 PDB 记录 | 用示例专用的坐标不变排序步骤 |
 | `Explicit valence for atom # 16 N, 4, is greater than permitted` | 示例 MOL2 与 RDKit 的价态表示不一致 | 通过 Open Babel 转回 SDF，验证化学图与 +1 电荷 |
-| 有低 RMSD 的低排名结果而首名 RMSD 高 | 采到了近天然 docking pose（对接位姿），但评分排名靠后 | 单列首名与最佳采样结果 |
-| 所有 docking pose（对接位姿）固定坐标系 RMSD 高 | 盒、参考坐标、采样或原子映射问题 | 复查盒、receptor（受体）坐标系和对称图映射 |
+| 有低 RMSD 的低排名结果而首名 RMSD 高 | 采到了近天然对接位姿（docking pose），但评分排名靠后 | 单列首名与最佳采样结果 |
+| 所有对接位姿固定坐标系 RMSD 高 | 盒、参考坐标、采样或原子映射问题 | 复查盒、receptor（受体）坐标系和对称图映射 |
 | MD 配体 RMSD 高而接触不变 | 可能是 PBC 映像或坐标顺序不匹配 | 重建映像、按蛋白拟合并检查 topology（拓扑）顺序 |
 | 原子数相同但顺序不同 | 坐标拼接或排序错误 | 按 topology（拓扑）核对原子名和坐标对应 |
 | 早期 SETTLE 或 LINCS 报错 | 可能有严重冲突或约束、初始模型问题 | 核查结构、最小化和短试跑参数 |
@@ -31,7 +31,7 @@
 
 1. [快速定位](#triage)
 2. [复杂 receptor（受体）与膜体系](#complex-systems)
-3. [对接、模板匹配与 docking pose（对接位姿）恢复](#docking-errors)
+3. [对接、模板匹配与对接位姿恢复](#docking-errors)
 4. [参数化与 topology（拓扑）](#topology-errors)
 5. [能量最小化、平衡与轨迹](#simulation-errors)
 6. [服务器读取、GPU 与续跑](#server-errors)
@@ -44,7 +44,7 @@
 | 症状或消息 | 从这里开始 |
 | --- | --- |
 | Meeko 无匹配模板、`Residue ... not found`、非标准残基 | [核查结构和化学模型](#complex-systems) |
-| 对接无输出、输出缺少 docking pose（对接位姿）、SDF 无法导出 | [核对任务清单、MODEL 和映射](#docking-errors) |
+| 对接无输出、输出缺少对接位姿、SDF 无法导出 | [核对任务清单、MODEL 和映射](#docking-errors) |
 | `Invalid order for directive atomtypes`、`No default ... types`、坐标和 topology（拓扑）原子数不同 | [核查 include、参数和分子顺序](#topology-errors) |
 | `LINCS WARNING`、`water molecules can not be settled`、非有限力或能量 | [定位首次异常和上游输入](#simulation-errors) |
 | `reading tpx file ... version ...`、CUDA 内存不足、checkpoint 无法追加 | [检查版本、设备和配套文件](#server-errors) |
@@ -58,7 +58,7 @@
 | 体系特征 | 最低建模核查 |
 | --- | --- |
 | 多链复合物、共晶伙伴或界面口袋 | 核实生物学组装、链间界面、占有率和链间共价连接。保留构成口袋或稳定构象的必要链。 |
-| 缺失环、替代构象、多模型或预测结构 | 按序列、结构域和参考结构判断缺失部分是否影响口袋。记录保留链、模型和变更。预测结构在结合区域看 pLDDT，跨域口袋另核查 PAE。比较有依据的多个 receptor（受体）构象并报告口袋与 docking pose（对接位姿）的复现情况。 |
+| 缺失环、替代构象、多模型或预测结构 | 按序列、结构域和参考结构判断缺失部分是否影响口袋。记录保留链、模型和变更。预测结构在结合区域看 pLDDT，跨域口袋另核查 PAE。比较有依据的多个 receptor（受体）构象并报告口袋与对接位姿的复现情况。 |
 | 非标准残基、翻译后修饰、金属或辅因子 | 对照源结构和实验背景确认化学身份、质子化、氧化态或配位、连接方式和总电荷。使用与所选 force field（力场）和状态相容的参数，核查原子类型、质量、partial charge（部分电荷）、键合项及坐标映射。 |
 | 膜蛋白与膜蛋白复合物 | 核实装配和膜朝向，按所用脂质 force field（力场）构建匹配的显式膜，处理脂质–蛋白重叠。检查膜叶和盒方向后再最小化与分阶段平衡。按所选膜模型核对半各向同性压力耦合。 |
 | 糖基化或跨软件 topology（拓扑）转换 | 保留正确糖型、异头构型与共价连接。核对 1–4 缩放、排除项、原子序、质量、电荷。对代表性子体系使用相同几何并对齐两端能量设置，比较各能量项。 |
@@ -72,12 +72,12 @@
 
 <a name="docking-errors"></a>
 
-## 3. 对接、模板匹配与 docking pose（对接位姿）恢复
+## 3. 对接、模板匹配与对接位姿恢复
 
 - **receptor（受体）模板匹配失败** 核对报错前后的残基、原子名、缺失 heavy atom（重原子）、链、altloc、端基和氢状态，先查明必要的配位、辅因子与非标准基团，再返回制备。<sup>[4](#ref-4)</sup> [Meeko receptor preparation](https://meeko.readthedocs.io/en/develop/rec_cli_options.html) · [GROMACS pdb2gmx](https://manual.gromacs.org/documentation/current/onlinehelp/gmx-pdb2gmx.html)
 - **配体制备失败** 按来源核对原始 SDF 的记录号、bond order（键级）、stereochemistry（立体化学）、净电荷和盐形式。2D SDF 先按确认的微观状态生成 3D，Meeko 前确认显式氢。 [Meeko ligand input requirements](https://meeko.readthedocs.io/en/develop/lig_prep_basic.html) · [Molscrub CLI](https://molscrub.readthedocs.io/en/latest/cli.html)
-- **输出为空或恢复错误** 先看退出码、第一条错误与输出目录，再对照任务清单、PDBQT `MODEL`、评分和 SDF 记录。映射丢失时用已验证原始 SDF 模板恢复，或重新制备并对接。原位 heavy atom（重原子）坐标须与选中的 PDBQT `MODEL` 对应。 [Meeko export](https://meeko.readthedocs.io/en/develop/export_usage.html) · [docking pose（对接位姿）交接](DOCKING.zh-CN.md#pose-handoff)
-- **重对接采样到参考 docking pose（对接位姿）但排名偏低** 同时报第一名 RMSD、候选中最佳 RMSD、该姿态的排名与关键接触。核查搜索盒和状态，并跨种子、构象及适用的 receptor（受体）模型复核。把排名偏差保留在记录里。<sup>[5](#ref-5),[6](#ref-6)</sup> [Vina tutorial](https://autodock-vina.readthedocs.io/en/latest/docking_basic.html) · [DockRMSD](https://doi.org/10.1186/s13321-019-0362-7) · [Docking validation review](https://doi.org/10.1007/s10822-026-00849-8)
+- **输出为空或恢复错误** 先看退出码、第一条错误与输出目录，再对照任务清单、PDBQT `MODEL`、评分和 SDF 记录。映射丢失时用已验证原始 SDF 模板恢复，或重新制备并对接。原位 heavy atom（重原子）坐标须与选中的 PDBQT `MODEL` 对应。 [Meeko export](https://meeko.readthedocs.io/en/develop/export_usage.html) · [对接位姿交接](DOCKING.zh-CN.md#pose-handoff)
+- **重对接采样到参考对接位姿但排名偏低** 同时报第一名 RMSD、候选中最佳 RMSD、该姿态的排名与关键接触。核查搜索盒和状态，并跨种子、构象及适用的 receptor（受体）模型复核。把排名偏差保留在记录里。<sup>[5](#ref-5),[6](#ref-6)</sup> [Vina tutorial](https://autodock-vina.readthedocs.io/en/latest/docking_basic.html) · [DockRMSD](https://doi.org/10.1186/s13321-019-0362-7) · [Docking validation review](https://doi.org/10.1007/s10822-026-00849-8)
 
 <a name="topology-errors"></a>
 
@@ -93,6 +93,8 @@
 
 在独立输出目录重新执行失败阶段的 `grompp`。用 `-pp` 保存展开 topology（拓扑），用 `-po` 保存实际处理的 MDP。预处理成功后，以这一轮生成的文件核对位置限制、分子数量和生产设置。<sup>[7](#ref-7)</sup> [GROMACS grompp](https://manual.gromacs.org/documentation/current/onlinehelp/gmx-grompp.html) · [Topology file formats](https://manual.gromacs.org/documentation/current/reference-manual/topologies/topology-file-formats.html) · [CGenFF documentation](https://docs.silcsbio.com/2026/cgenff/usage.html)
 
+**步骤 07 的 His 不一致。** 逐个核对两份 PDB 的链、残基号、插入码和环氢。按对接清单重新选择力场状态，或记录并处理有意引入的差异后再组装。[组氨酸交接](SYSTEM_SETUP.zh-CN.md#histidine-handoff)
+
 <a name="simulation-errors"></a>
 
 ## 5. 能量最小化、平衡与轨迹
@@ -107,7 +109,7 @@ LOG='npt.log'
 grep -inE 'warning|lincs|settle|fatal error|non-finite|not finite|nan|maximum force' "$LOG"
 ```
 
-**平衡漂移或配体 RMSD 突跳** 对比温度、密度、体积及压力的分块趋势。先确认周期性边界成像和帧时间，再比较全蛋白拟合与局部口袋拟合，并检查接触保留和最近距离。局部结果可帮助定位柔性域运动或实际 docking pose（对接位姿）改变。依据实际记录评估是否需要延长。<sup>[8](#ref-8)</sup> [gmx trjconv](https://manual.gromacs.org/documentation/current/onlinehelp/gmx-trjconv.html) · [MD reproducibility checklist](https://doi.org/10.1038/s42003-023-04653-0)
+**平衡漂移或配体 RMSD 突跳** 对比温度、密度、体积及压力的分块趋势。先确认周期性边界成像和帧时间，再比较全蛋白拟合与局部口袋拟合，并检查接触保留和最近距离。局部结果可帮助定位柔性域运动或实际对接位姿改变。依据实际记录评估是否需要延长。<sup>[8](#ref-8)</sup> [gmx trjconv](https://manual.gromacs.org/documentation/current/onlinehelp/gmx-trjconv.html) · [MD reproducibility checklist](https://doi.org/10.1038/s42003-023-04653-0)
 
 <a name="server-errors"></a>
 
@@ -152,7 +154,7 @@ flowchart TD
 | --- | --- | --- |
 | 删除所有非蛋白原子 | 可能丢失界定口袋的共晶配体、维持配位的金属或必要辅因子。 | 先另存参考配体，记录各异质成分的保留与去除理由。需要金属或辅因子的体系专项建模。 |
 | 把 ADT 盒子的 60 个间隔写成 Vina 的 `size_x = 60` | 若间隔为 0.375 Å，实际示例边长为 22.5 Å，输入 60 会显著扩大搜索空间。 | 转成 Å，再叠加 receptor（受体）和参考配体验证覆盖。 |
-| 把已对接的 PDBQT 转 MOL2 时重建 3D，再接 MD | 恢复的化学图可能错误，配体有可能移出口袋或改变 docking pose（对接位姿）。 | Meeko 恢复原始 SDF 化学图，Open Babel 仅做格式转换并保留原位 heavy atom（重原子）坐标。 |
+| 把已对接的 PDBQT 转 MOL2 时重建 3D，再接 MD | 恢复的化学图可能错误，配体有可能移出口袋或改变对接位姿。 | Meeko 恢复原始 SDF 化学图，Open Babel 仅做格式转换并保留原位 heavy atom（重原子）坐标。 |
 | CUDA 能识别显卡，就给官方 `vina.exe` 加 GPU 参数 | 官方 Vina 的普通批处理仍由 CPU 执行。 | 选择 Uni-Dock CUDA 或上游明确提供 GPU 后端的程序，并通过日志和设备监控确认。 |
 | 将 GAFF2 配体直接 include 到 CHARMM36m 蛋白 topology（拓扑） | 非键合默认项、1–4 规则及参数体系可能冲突。 | 使用 AMBER + GAFF2 或 CHARMM + CGenFF 的匹配路线。 |
 | 遇到 grompp warning 直接抬高 `-maxwarn`，或把最低对接分数当作亲和力 | 可能放行错序 topology（拓扑）、未知参数或误读筛选结果。 | 检查展开 topology（拓扑）、警告原文和重对接结果，用独立实验评价亲和力。 |
@@ -165,7 +167,7 @@ flowchart TD
 
 ### 网课错误方法与本教程路线
 
-先在 Chem3D 优化小分子并导出 `ligand.mol2`，再用 AutoDockTools（ADT）制备 `ligand.pdbqt`。Vina 对接后获得 `output.pdbqt`。图中左列在对接后把选定的 PDBQT 直接用 PyMOL 另存为 MOL2，交给 ACPYPE 等工具生成 `lig.top` 或 `lig.itp`。右列以新项目的 Meeko 路线为例，先恢复 SDF 并核对化学与 docking pose（对接位姿），再转 MOL2 和参数化。已经完成对接的 ADT 项目可使用[原始 SDF 模板恢复](DOCKING.zh-CN.md#legacy-adt-handoff)。
+先在 Chem3D 优化小分子并导出 `ligand.mol2`，再用 AutoDockTools（ADT）制备 `ligand.pdbqt`。Vina 对接后获得 `output.pdbqt`。图中左列在对接后把选定的 PDBQT 直接用 PyMOL 另存为 MOL2，交给 ACPYPE 等工具生成 `lig.top` 或 `lig.itp`。右列以新项目的 Meeko 路线为例，先恢复 SDF 并核对化学与对接位姿，再转 MOL2 和参数化。已经完成对接的 ADT 项目可使用[原始 SDF 模板恢复](DOCKING.zh-CN.md#legacy-adt-handoff)。
 
 ```mermaid
 flowchart TD
@@ -183,7 +185,7 @@ RDKit · SDF`"]
     w3["`Vina
 output.pdbqt`"]
     r3["`Vina / Uni‑Dock
-docking pose（对接位姿）`"]
+对接位姿`"]
     w4["`PyMOL
 直接另存 MOL2`"]
     r4["`Meeko · RDKit
@@ -213,18 +215,16 @@ docking pose（对接位姿）`"]
 
 **风险出在对接到 MD 的交接。** Chem3D 可以用于构象准备，经过化学核验的 MOL2 可以用于参数化。PDBQT 保存对接坐标、原子类型和 partial charge（部分电荷）。恢复完整 bond order（键级）和 formal charge（形式电荷）需要原始化学图或等效的映射信息。制备时也可能合并非极性氢。PyMOL 另存为 MOL2 后，即使 heavy atom（重原子）坐标一致，也需要对照原始配体检查 bond order（键级）、芳香性、protonation state（质子化状态）和净电荷。参数化工具成功处理输入后仍需完成化学核验。MD 的 partial charge（部分电荷）应按所选 force field（力场）方案生成。<sup>[4](#ref-4),[9](#ref-9)</sup>
 
-**可靠的交接方法。** 保存与对接输入相同微观状态的 SDF 或 MOL2。用 Meeko 制备时保留 `REMARK SMILES` 和 `REMARK SMILES IDX`。恢复选定的 docking pose（对接位姿）后，核对 bond order（键级）、stereochemistry（立体化学）、净电荷及 heavy atom（重原子）坐标。如需 MOL2，在保持坐标的前提下转换，再按所选 AMBER 或 CHARMM 路线参数化。旧 ADT 输出应建立到原始配体的明确 atom mapping（原子映射）。无法核验时，用 Meeko 重新制备并对接。<sup>[4](#ref-4)</sup>
+**可靠的交接方法。** 保存与对接输入相同微观状态的 SDF 或 MOL2。用 Meeko 制备时保留 `REMARK SMILES` 和 `REMARK SMILES IDX`。恢复选定的对接位姿后，核对 bond order（键级）、stereochemistry（立体化学）、净电荷及 heavy atom（重原子）坐标。如需 MOL2，在保持坐标的前提下转换，再按所选 AMBER 或 CHARMM 路线参数化。旧 ADT 输出应建立到原始配体的明确 atom mapping（原子映射）。无法核验时，用 Meeko 重新制备并对接。<sup>[4](#ref-4)</sup>
 
 
 依据 · [Vina: Exporting results to SDF](https://autodock-vina.readthedocs.io/en/latest/docking_basic.html#exporting-results-to-sdf) · [Meeko: Exporting docking results](https://meeko.readthedocs.io/en/develop/export_usage.html) · [PyMOL: Save](https://pymolwiki.org/index.php/Save) · [ACPYPE: Ligand parameterization](https://acpype.readthedocs.io/en/latest/)
 
-例如，一个来自 Meeko 对接任务的 PDBQT 应先恢复为 SDF，再取经核对的记录转 MOL2。以下在步骤 05 的目录运行，`1` 是核对过的记录号示例。
+先按[步骤 05](DOCKING.zh-CN.md#pose-handoff)导出已核验的 MODEL，再在步骤 05 工作目录将单记录 `lig_pose.sdf` 转为 MOL2。
 
-**环境：** `docking-gromacs`。**预期文件或核查依据：** `docked_poses.sdf`。耗时和磁盘规划见快速入门的分阶段表。
+**环境：** `docking-gromacs`。**预期文件或核查依据：** `lig_pose.mol2`。耗时和磁盘规划见快速入门的分阶段表。
 
 ```bash
-mk_export.py selected_run.pdbqt -s docked_poses.sdf
-obabel docked_poses.sdf -f 1 -l 1 -O lig_pose.sdf
 obabel lig_pose.sdf -O lig_pose.mol2
 ```
 

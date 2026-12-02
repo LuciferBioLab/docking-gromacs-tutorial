@@ -17,3 +17,21 @@ experimental ligand is [separate](../regression/PROVENANCE.md).
 ```bash
 (cd examples/1iep && sha256sum -c SHA256SUMS)
 ```
+
+<a name="archived-histidine-audit"></a>
+
+## Histidines in the v0.1.0 archive
+
+A static comparison of the published input PDB and `md/md-processed.top`
+found the following ring hydrogens. The reference topology belongs to the
+historical CPU smoke. The current recipe verifies docking and MD
+protonation before assembly, so new dynamics need their own verification.
+
+| Input residue | Prepared input PDB | Archived MD topology |
+| --- | --- | --- |
+| A:246 | HD1 and HE2 | HE2 |
+| A:295 | HD1 and HE2 | HE2 |
+| A:361 | HD1 and HE2 | HE2 |
+| A:375 | HD1 and HE2 | HE2 |
+| A:396 | HD1 and HE2 | HE2 |
+| A:490 | HD1 and HE2 | HD1 |

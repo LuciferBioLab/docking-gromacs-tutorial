@@ -2,7 +2,7 @@
 
 **English** · [简体中文](QUICKSTART.zh-CN.md)
 
-Languages synchronized 2026-11-29. [Verified workflow commit](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914).
+Languages synchronized 2026-12-02. [CPU reference verification commit](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914).
 
 [Repository home](../README.md#contents)
 
@@ -59,7 +59,7 @@ For your own inputs, follow [receptor and ligand preparation](DOCKING.md#local-i
 
 Use Linux or WSL2 Bash. From a repository checkout, create or activate the full CPU environment if you need AmberTools, ACPYPE, RDKit and GROMACS together. If you use the [separate environments](ENVIRONMENT.md#setup), follow the activation commands for each stage.
 
-Bring the reviewed MD-ready protein PDB and a single-record pose SDF with verified bond orders, stereochemistry, integer charge and docked heavy-atom coordinates in the **same receptor frame**. For a PDBQT-only pose, first recover the SDF using [step 05](DOCKING.md#pose-handoff). Preserve the source ligand chemistry and atom map. Use a separate directory for each force field, pose and replicate. Replace the illustrative source paths below before running.
+Bring the reviewed MD-ready protein PDB and a single-record pose SDF with verified bond orders, stereochemistry, integer charge and docked heavy-atom coordinates in the **same receptor frame**. For a PDBQT-only pose, first recover the SDF using [step 05](DOCKING.md#pose-handoff). Preserve the source ligand chemistry and atom map. Use a separate directory for each force field, pose and replicate. Replace the illustrative source paths below before running from the checkout. Include the prepared receptor PDB from Meeko for the [histidine check](SYSTEM_SETUP.md#histidine-handoff). If the docking preparation is an older job, recover its evidence before building the new MD system.
 
 ```bash
 conda env create -f environment.yml
@@ -67,13 +67,16 @@ conda activate docking-gromacs
 ```
 
 ```bash
+tutorial_root=$(pwd -P)
 protein='/path/to/reviewed_protein.pdb'
+prepared='/path/to/meeko/receptor_prepared.pdb'
 pose='/path/to/verified_pose.sdf'
 run='runs/study01/amber_pose01_rep01'
 
-test -s "$protein" && test -s "$pose" &&
+test -s "$protein" && test -s "$prepared" && test -s "$pose" &&
   mkdir -p -- "$(dirname -- "$run")" && mkdir -- "$run" &&
   cp -- "$protein" "$run/protein.pdb" &&
+  cp -- "$prepared" "$run/receptor_prepared.pdb" &&
   cp -- "$pose" "$run/lig_pose.sdf" &&
   cd -- "$run"
 ```
@@ -135,7 +138,7 @@ If any stage fails, read `logs/<operation>.log` for the first error and use the 
 
 ## Version and platform matrix
 
-Recorded on **2026-11-28**. The reproducibility target is the same repository snapshot as these commands. Record `git rev-parse HEAD` and the environment lock hash for every published run.
+Versions and observations below were recorded for the archived CPU reference on **2026-11-28**. Use the linked reference commit to reproduce that recipe and record the actual commit and environment for later runs. Record `git rev-parse HEAD` and the environment lock hash for every published run.
 
 | Component | Version or route | Verification |
 | --- | --- | --- |
@@ -167,6 +170,8 @@ conda create -n docking-gromacs-locked --file environment/linux-64.explicit.txt
 ## Validation boundary
 
 The full 01–12 CPU smoke passed using four CPU threads. Production was 2 ps. The run produced the prepared topology, readable TPR, CPT, XTC, and a protein-aligned ligand RMSD series. The short run reports **14.36 ns/day** for production, which is an observed smoke rate that includes short-run overhead. Charge assignment and preparation time are additional. See [verification outputs](../examples/expected/README.md).
+
+**Histidine audit of the archived example.** The six His residues in the public 1IEP docking input PDB carry both HD1 and HE2. Each corresponding His in the v0.1.0 MD topology carries only one of the two. The archived redocking and 2 ps results retain their original provenance and demonstrate file handoff. Updated runs require the MD His states to agree with the prepared docking receptor. The updated MD recipe has not been rerun. [Example provenance](../examples/1iep/PROVENANCE.md#archived-histidine-audit)
 
 | Workflow | Evidence and status |
 | --- | --- |

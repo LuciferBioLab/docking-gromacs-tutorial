@@ -2,7 +2,7 @@
 
 **English** · [简体中文](TROUBLESHOOTING.zh-CN.md)
 
-Languages synchronized 2026-11-29. [Verified workflow commit](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914).
+Languages synchronized 2026-12-02. [CPU reference verification commit](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914).
 
 [Repository home](../README.md#contents)
 
@@ -92,6 +92,8 @@ Record the last completed step and its outputs. Resume from the last validated c
 | Ligand displaced or position restraints out of range | Check Å/nm conversion, atom mapping, periodic imaging, and atom order. Position-restraint indices are local to their `[ moleculetype ]`. Use a reference structure with matching atom order. |
 
 Rerun `grompp` for the failed stage with separate output paths. Save the preprocessed topology with `-pp` and the processed MDP with `-po`. After successful preprocessing, use these outputs to verify restraints, molecule counts, and production settings.<sup>[7](#ref-7)</sup> [GROMACS grompp](https://manual.gromacs.org/documentation/current/onlinehelp/gmx-grompp.html) · [Topology file formats](https://manual.gromacs.org/documentation/current/reference-manual/topologies/topology-file-formats.html) · [CGenFF documentation](https://docs.silcsbio.com/2026/cgenff/usage.html)
+
+**His mismatch in step 07.** Check the exact chain, residue number, insertion code and ring hydrogens in both PDBs. Repeat the force-field selection using the docking inventory, or document and reconcile an intentional change before assembly. [Histidine handoff](SYSTEM_SETUP.md#histidine-handoff)
 
 <a name="simulation-errors"></a>
 
@@ -218,13 +220,11 @@ Build ligand topology`"]
 
 References · [Vina: Exporting results to SDF](https://autodock-vina.readthedocs.io/en/latest/docking_basic.html#exporting-results-to-sdf) · [Meeko: Exporting docking results](https://meeko.readthedocs.io/en/develop/export_usage.html) · [PyMOL: Save](https://pymolwiki.org/index.php/Save) · [ACPYPE: Ligand parameterization](https://acpype.readthedocs.io/en/latest/)
 
-Run the following commands from the step 05 work directory to export and convert a Meeko-prepared pose. Set the SDF record number to the value established during pose selection.
+Run the checked MODEL export in [step 05](DOCKING.md#pose-handoff) before conversion. From that directory, convert the verified single-record `lig_pose.sdf` to MOL2.
 
-**Environment:** `docking-gromacs`. **Expected files or evidence:** `docked_poses.sdf`. For planning, use the per-stage budget in the quickstart.
+**Environment:** `docking-gromacs`. **Expected files or evidence:** `lig_pose.mol2`. For planning, use the per-stage budget in the quickstart.
 
 ```bash
-mk_export.py selected_run.pdbqt -s docked_poses.sdf
-obabel docked_poses.sdf -f 1 -l 1 -O lig_pose.sdf
 obabel lig_pose.sdf -O lig_pose.mol2
 ```
 

@@ -40,6 +40,15 @@ def identity(mol):
     return Chem.MolToSmiles(stripped, isomericSmiles=True), Chem.GetFormalCharge(stripped)
 
 
+def formal_charge(path):
+    from rdkit import Chem
+
+    records = read_sdf(path)
+    if len(records) != 1 or len(Chem.GetMolFrags(records[0])) != 1:
+        raise ValueError(f"Expected one connected ligand in a single SDF record: {path}")
+    return Chem.GetFormalCharge(records[0])
+
+
 def select_pose(original, poses, destination):
     from rdkit import Chem
 
@@ -255,6 +264,7 @@ if __name__ == "__main__":
     pose_parser = sub.add_parser("pose")
     for arg in ("original", "poses", "destination"):
         pose_parser.add_argument(arg, type=Path)
+    sub.add_parser("formal-charge").add_argument("sdf", type=Path)
     mol2_parser = sub.add_parser("mol2")
     mol2_parser.add_argument("reference", type=Path)
     mol2_parser.add_argument("roundtrip", type=Path)
@@ -266,6 +276,11 @@ if __name__ == "__main__":
     options = parser.parse_args()
     if options.action == "pose":
         select_pose(options.original, options.poses, options.destination)
+    elif options.action == "formal-charge":
+        try:
+            print(formal_charge(options.sdf))
+        except (OSError, ValueError) as error:
+            parser.exit(1, f"{error}\n")
     elif options.action == "mol2":
         check_mol2(options.reference, options.roundtrip)
     elif options.action == "order-example":

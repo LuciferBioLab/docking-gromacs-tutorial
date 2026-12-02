@@ -2,7 +2,7 @@
 
 [English](FAQ.md) · **简体中文**
 
-中英文同步于 2026-11-29。[已验证的工作流提交](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914)。
+中英文同步于 2026-12-02。[CPU 参考流程验证提交](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914)。
 
 [仓库首页](../README.zh-CN.md#contents)
 
@@ -34,7 +34,7 @@ ValueError: interrupted residues in PDB: {'A:438'}
 Explicit valence for atom # 16 N, 4, is greater than permitted
 ```
 
-把核验后的电荷交给 ACPYPE。教程中的通用中性配体命令需根据实际体系调整。
+AMBER 流程从已核验位姿 SDF 读取形式电荷并传给 ACPYPE。随后将它与配体拓扑中的部分电荷总和比对。
 
 ## WSL2、引号和权限有哪些坑？
 

@@ -12,4 +12,6 @@ make check-docs fixtures
 python -m unittest discover -s tests -v
 ```
 
+生成页面有变化时，`make docs` 自动刷新双语共用的同步日期。提交时将 `docs/metadata.json` 与页面一并提交。归档 CPU 验证链接单独记录历史实测。
+
 修改科研命令时，请记录工具版本及是否通过公开示例实际运行，并将来源补入[参考文献](docs/REFERENCES.zh-CN.md)。贡献适用 [LICENSE](LICENSE) 中相应的许可。

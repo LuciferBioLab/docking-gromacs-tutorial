@@ -2,7 +2,7 @@
 
 **English** · [简体中文](SIMULATION.zh-CN.md)
 
-Languages synchronized 2026-11-29. [Verified workflow commit](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914).
+Languages synchronized 2026-12-02. [CPU reference verification commit](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914).
 
 [Repository home](../README.md#contents)
 
@@ -18,7 +18,7 @@ Run from the prepared replicate directory with GROMACS 2026.3 on `PATH`. Check t
 
 ### Box, solvent, and ions
 
-Use the box command for your force-field route. The examples set an initial solute-to-box boundary distance of 1.2 nm for AMBER and 1.4 nm for CHARMM. Verify solute–image separation for the chosen periodic box and cutoff.
+Use the box command for the selected force field. For a rhombic dodecahedron, GROMACS sets the box-vector length to the solute diameter plus twice `-d`. The CHARMM cutoff example chooses `-d 1.4` nm as initial solvent padding for `rvdw = rcoulomb = 1.2` nm. These control separate quantities. The AMBER example uses 1.2 nm padding and 1.0 nm cutoffs. Check the short-range cutoff and the actual neighbor-list radius against the periodic box dimensions before preprocessing. Review solute–image separation as the structure and box change during equilibration. [GROMACS 2026.3 editconf](https://manual.gromacs.org/2026.3/onlinehelp/gmx-editconf.html) · [Periodic boundary conditions](https://manual.gromacs.org/2026.3/reference-manual/algorithms/periodic-boundary-conditions.html)
 
 **Environment:** `docking-gromacs`. **Expected files or evidence:** `boxed.gro`. For planning, use the per-stage budget in the quickstart.
 

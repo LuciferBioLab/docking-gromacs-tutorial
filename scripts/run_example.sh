@@ -55,7 +55,8 @@ check
 stage=03
 stage_start=$SECONDS
 python "$project_dir/scripts/example_io.py" order-example input/1iep_receptorH.pdb input/receptor_ordered.pdb
-logged meeko_receptor mk_prepare_receptor.py --read_pdb input/receptor_ordered.pdb -o dock/receptor -p
+logged meeko_receptor mk_prepare_receptor.py --read_pdb input/receptor_ordered.pdb -o dock/receptor -p --write_pdb dock/receptor_prepared.pdb
+logged his_docking python "$project_dir/scripts/check_histidines.py" input/receptor_ordered.pdb dock/receptor_prepared.pdb
 logged meeko_ligand mk_prepare_ligand.py -i input/1iep_ligand.sdf -o dock/ligand.pdbqt
 check
 
@@ -66,6 +67,7 @@ check
 
 stage=05
 stage_start=$SECONDS
+logged pose_rank python "$project_dir/scripts/vina_checks.py" pose dock/docked.pdbqt
 logged meeko_export mk_export.py dock/docked.pdbqt -s dock/docked.sdf
 logged pose python "$project_dir/scripts/example_io.py" pose input/1iep_ligand.sdf dock/docked.sdf dock/lig_pose.sdf
 logged redocking python "$project_dir/scripts/redocking_rmsd.py" "$project_dir/examples/regression/1iep/crystal_ligand.sdf" dock/docked.sdf dock/redocking.csv
@@ -80,12 +82,17 @@ cp -- dock/lig_pose.sdf md/
 logged mol2 obabel md/lig_pose.sdf -O md/lig_pose.mol2 --title LIG
 logged mol2_roundtrip obabel md/lig_pose.mol2 -O md/lig_roundtrip.sdf
 logged mol2_check python "$project_dir/scripts/example_io.py" mol2 md/lig_pose.sdf md/lig_roundtrip.sdf
-logged acpype bash -c 'cd -- "$1" && acpype -i lig_pose.mol2 -b LIG -a gaff2 -c bcc -n 1' _ "$run_dir/md"
+ligand_charge=$(python "$project_dir/scripts/example_io.py" formal-charge md/lig_pose.sdf)
+printf '%s\n' "$ligand_charge" > provenance/ligand_formal_charge.txt
+logged acpype bash -c 'cd -- "$1" && acpype -i lig_pose.mol2 -b LIG -a gaff2 -c bcc -n "$2"' _ "$run_dir/md" "$ligand_charge"
 check
 
 stage=07
 stage_start=$SECONDS
-logged pdb2gmx bash -c 'cd -- "$1" && gmx pdb2gmx -f ../input/receptor_ordered.pdb -o protein.gro -p protein.top -i posre.itp -ff amber99sb-ildn -water tip3p -ignh' _ "$run_dir/md"
+python "$project_dir/scripts/check_histidines.py" --pdb2gmx-choices input/receptor_ordered.pdb > provenance/pdb2gmx_his_choices.txt
+logged pdb2gmx bash -c 'cd -- "$1" && gmx pdb2gmx -f ../input/receptor_ordered.pdb -o protein_md.pdb -p protein.top -i posre.itp -ff amber99sb-ildn -water tip3p -ignh -his -norenum < ../provenance/pdb2gmx_his_choices.txt' _ "$run_dir/md"
+logged his_md python "$project_dir/scripts/check_histidines.py" dock/receptor_prepared.pdb md/protein_md.pdb
+logged protein_gro gmx editconf -f md/protein_md.pdb -o md/protein.gro
 logged assembly python "$project_dir/scripts/example_io.py" assemble md
 check
 

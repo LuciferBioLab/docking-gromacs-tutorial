@@ -2,7 +2,7 @@
 
 [English](GLOSSARY.md) · **简体中文**
 
-中英文同步于 2026-11-28。[已验证的工作流提交](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914)。
+中英文同步于 2026-12-02。[CPU 参考流程验证提交](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914)。
 
 [仓库首页](../README.zh-CN.md#contents)
 
@@ -15,7 +15,7 @@
 | PDBQT（AutoDock 坐标格式） | 记录坐标、partial charge（部分电荷）、原子类型及配体扭转树 |
 | SDF（结构数据文件） | 保存坐标与化学图的分子记录 |
 | MOL2（Tripos 分子格式） | 保存坐标、连通关系、类型和电荷 |
-| docking pose（对接位姿） | 在 receptor（受体）坐标系下预测的配体取向和构象 |
+| 对接位姿（docking pose） | 在 receptor（受体）坐标系下预测的配体取向和构象 |
 | receptor（受体） | 采用确定建模状态的目标生物大分子 |
 | force field（力场） | 势能模型及其参数集 |
 | topology（拓扑） | 原子顺序、相互作用、参数和分子数量 |
@@ -24,7 +24,7 @@
 | RESI（残基名称） | CHARMM 参数文件中的残基或配体标识 |
 | GRO / TPR / CPT | GROMACS 坐标（nm）、运行输入和检查点 |
 | XTC（压缩轨迹） | 有损压缩的坐标轨迹 |
-| PLIP / ProLIF | 结构相互作用注释工具 / 轨迹和 docking pose（对接位姿）的相互作用指纹工具 |
+| PLIP / ProLIF | 结构相互作用注释工具 / 轨迹和对接位姿的相互作用指纹工具 |
 
 <a name="flags"></a>
 

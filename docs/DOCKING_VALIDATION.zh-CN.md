@@ -2,13 +2,13 @@
 
 [English](DOCKING_VALIDATION.md) · **简体中文**
 
-中英文同步于 2026-11-28。[已验证的工作流提交](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914)。
+中英文同步于 2026-12-02。[CPU 参考流程验证提交](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914)。
 
 [仓库首页](../README.zh-CN.md#contents)
 
 [主教程](../README.zh-CN.md#contents) · [共晶重对接](ENVIRONMENT.zh-CN.md#benchmark) · [排错指南](TROUBLESHOOTING.zh-CN.md#troubleshooting-contents)
 
-适用于结合口袋未知、receptor（受体）由多条链组成，或一个配体可能具有多种起始构象的非共价对接。流程覆盖**receptor（受体）修复 → 配体构象 → 重叠盒初筛 → 候选口袋精细搜索 → docking pose（对接位姿）验收 → 相互作用复核**。代码使用通用文件名和示例设置。阈值应在公开共晶对照上预先验收，并随工作流版本归档。<sup>[1](#ref-1)</sup>
+适用于结合口袋未知、receptor（受体）由多条链组成，或一个配体可能具有多种起始构象的非共价对接。流程覆盖**receptor（受体）修复 → 配体构象 → 重叠盒初筛 → 候选口袋精细搜索 → 对接位姿（docking pose）验收 → 相互作用复核**。代码使用通用文件名和示例设置。阈值应在公开共晶对照上预先验收，并随工作流版本归档。<sup>[1](#ref-1)</sup>
 
 1. [先定位错误发生在哪一层](#validation-triage)
 2. [receptor（受体）缺原子、模板和组装体](#receptor-repair)
@@ -168,7 +168,7 @@ for index, cid in enumerate(selected, 1):
 print(f"Converged {len(ranked)}/{len(ids)}; retained {len(selected)} conformer families")
 ```
 
-Meeko 接收带三维坐标的 SDF。制备后检查对接文件的化学映射元数据，回读 docking pose（对接位姿）时核对分子图、手性与 formal charge（形式电荷），并在固定坐标系比较对应 heavy atom（重原子）。对 PDBQT partial charge（部分电荷）采用单独的数值检查，并与 SDF 的 formal charge（形式电荷）分开记录。来自不同文件或嵌入种子的同一类构象在统计时合并。<sup>[6](#ref-6)</sup> [docking pose（对接位姿）交接](DOCKING.zh-CN.md#pose-handoff) · [Meeko export documentation](https://meeko.readthedocs.io/en/develop/export_usage.html)
+Meeko 接收带三维坐标的 SDF。制备后检查对接文件的化学映射元数据，回读对接位姿时核对分子图、手性与 formal charge（形式电荷），并在固定坐标系比较对应 heavy atom（重原子）。对 PDBQT partial charge（部分电荷）采用单独的数值检查，并与 SDF 的 formal charge（形式电荷）分开记录。来自不同文件或嵌入种子的同一类构象在统计时合并。<sup>[6](#ref-6)</sup> [对接位姿交接](DOCKING.zh-CN.md#pose-handoff) · [Meeko export documentation](https://meeko.readthedocs.io/en/develop/export_usage.html)
 
 **环境：** `Bash`。**预期文件或核查依据：** `ligand.pdbqt`。耗时和磁盘规划见快速入门的分阶段表。
 
@@ -236,7 +236,7 @@ print(f"Covered {len(xyz)} modeled heavy atoms with {len(centers)} boxes")
 
 每项任务以**receptor（受体）、配体输入、配置、评分函数、引擎版本、参数和种子**标识。记录输入哈希、退出码与模式数。使用临时文件，验收后改为正式文件名。历史文件可在输入和配置的指纹相符时复用。`num_modes` 是输出上限，实际个数受搜索和 `energy_range` 影响。 [Vina manual](https://vina.scripps.edu/manual/)
 
-将下段另存为 `validate_poses.py`。示例针对 Vina 刚性 receptor（受体）的配体 docking pose（对接位姿） PDBQT，传入预期 heavy atom（重原子）数。若使用柔性 receptor（受体）或其他方言，需先分离配体记录并确认解析规则。
+将下段另存为 `validate_poses.py`。示例针对 Vina 刚性 receptor（受体）的配体对接位姿 PDBQT，传入预期 heavy atom（重原子）数。若使用柔性 receptor（受体）或其他方言，需先分离配体记录并确认解析规则。
 
 ```python
 from math import isfinite
@@ -306,11 +306,11 @@ sha256sum poses.pdbqt > poses.sha256
 
 ## 5. 局部搜索、口袋迁移和重复性
 
-**先定义口袋，再比较分数。** 将全局输出里的所有合格模式按目标接触筛选。用配体 heavy atom（重原子）几何中心和接触残基集合去除重叠盒产生的重复。残基键应包括链、残基编号、插入码及残基名。一个可复现的简化策略是按分数和稳定的任务标识排序，选先到的 docking pose（对接位姿）为固定锚点，后续同时满足中心距离与接触 Jaccard 阈值者归入该口袋。每个起始构象各自选定候选口袋，再合并短名单。记录锚点的来源和接触集合。
+**先定义口袋，再比较分数。** 将全局输出里的所有合格模式按目标接触筛选。用配体 heavy atom（重原子）几何中心和接触残基集合去除重叠盒产生的重复。残基键应包括链、残基编号、插入码及残基名。一个可复现的简化策略是按分数和稳定的任务标识排序，选先到的对接位姿为固定锚点，后续同时满足中心距离与接触 Jaccard 阈值者归入该口袋。每个起始构象各自选定候选口袋，再合并短名单。记录锚点的来源和接触集合。
 
-**局部盒用参考 docking pose（对接位姿）的全部 heavy atom（重原子）定界。** 以参考坐标外接盒中心为中心，以最大轴跨度加两侧余量确定边长。任一参考原子挨近盒面时，复核多个参考是否来自同一口袋，或重新设定有依据的边界。在同一口袋、评分方案与参考盒下用多个记录在案的种子重复搜索。例如可把全局命令中的配置、`--exhaustiveness` 和 `--seed` 替换成经预实验验收的局部设置，逐次运行并验收。局部最优分数和全局最优分数来自不同搜索，报告它们各自的统计口径。
+**局部盒用参考对接位姿的全部 heavy atom（重原子）定界。** 以参考坐标外接盒中心为中心，以最大轴跨度加两侧余量确定边长。任一参考原子挨近盒面时，复核多个参考是否来自同一口袋，或重新设定有依据的边界。在同一口袋、评分方案与参考盒下用多个记录在案的种子重复搜索。例如可把全局命令中的配置、`--exhaustiveness` 和 `--seed` 替换成经预实验验收的局部设置，逐次运行并验收。局部最优分数和全局最优分数来自不同搜索，报告它们各自的统计口径。
 
-**对精细输出做独立验收。** 恢复配体 SDF 并核对化学身份和映射后，按位置、接触、近距离重叠和边界分类。以下函数可用于逐 docking pose（对接位姿）报告。阈值为演示用，`residue_keys` 每项对应 receptor（受体）蛋白 heavy atom（重原子），`target_residues` 为允许入选的目标残基，`receptor_heavy` 使用实际参与评分的全部 receptor（受体） heavy atom（重原子）。`refs` 中的每个参考配对为该口袋的几何中心和接触残基集合。
+**对精细输出做独立验收。** 恢复配体 SDF 并核对化学身份和映射后，按位置、接触、近距离重叠和边界分类。以下函数可用于逐对接位姿报告。阈值为演示用，`residue_keys` 每项对应 receptor（受体）蛋白 heavy atom（重原子），`target_residues` 为允许入选的目标残基，`receptor_heavy` 使用实际参与评分的全部 receptor（受体） heavy atom（重原子）。`refs` 中的每个参考配对为该口袋的几何中心和接触残基集合。
 
 ```python
 import numpy as np
@@ -352,11 +352,11 @@ def review_pose(pose, protein_heavy, residue_keys, target_residues, receptor_hea
     return {"flags": flags, "min_distance_A": nearest, "box_margin_A": margin, "references": comparisons}
 ```
 
-将迁移模式另存，以便判断邻近区域是否值得单独复核。一个 docking pose（对接位姿）可能触发多条标记，报告独立异常 docking pose（对接位姿）数和各原因的计数。轻微出盒的容许量仅用于数值判定，严重近接阈值仅筛查明显重叠。
+将迁移模式另存，以便判断邻近区域是否值得单独复核。一个对接位姿可能触发多条标记，报告独立异常对接位姿数和各原因的计数。轻微出盒的容许量仅用于数值判定，严重近接阈值仅筛查明显重叠。
 
 ### 5.1 按固定坐标系聚类，按种子汇总
 
-游离配体构象去重可用 `GetBestRMS` 做最优叠合。docking pose（对接位姿）处在同一 receptor（受体）坐标系，使用 `CalcRMS` 做配体原子对称性校正，保持 docking pose（对接位姿）的绝对位置与方向。在各口袋内以预先声明的阈值聚类。采用完全连接约束时，新成员须与簇内**所有 docking pose（对接位姿）**同时满足阈值。按起始构象和种子分组，在每簇内每个种子至多计入一个 docking pose（对接位姿）。汇总命中数、评分中位数、极差及最大两两 RMSD。使用到其他种子代表的距离总和最小的实际输出 docking pose（对接位姿）作为 medoid，保留对应文件、种子和模式号。 [RDKit alignment API](https://www.rdkit.org/docs/source/rdkit.Chem.rdMolAlign.html)
+游离配体构象去重可用 `GetBestRMS` 做最优叠合。对接位姿处在同一 receptor（受体）坐标系，使用 `CalcRMS` 做配体原子对称性校正，保持对接位姿的绝对位置与方向。在各口袋内以预先声明的阈值聚类。采用完全连接约束时，新成员须与簇内**所有对接位姿**同时满足阈值。按起始构象和种子分组，在每簇内每个种子至多计入一个对接位姿。汇总命中数、评分中位数、极差及最大两两 RMSD。使用到其他种子代表的距离总和最小的实际输出对接位姿作为 medoid，保留对应文件、种子和模式号。 [RDKit alignment API](https://www.rdkit.org/docs/source/rdkit.Chem.rdMolAlign.html)
 
 ```python
 from rdkit import Chem
@@ -369,13 +369,13 @@ def fixed_frame_rmsd(probe, reference):
     return rdMolAlign.CalcRMS(left, right, maxMatches=100000)
 ```
 
-对公开共晶重对接同时报告排名第一 docking pose（对接位姿）、搜索到的最接近实验 docking pose（对接位姿），以及后者的排名。这样可以区分搜索未命中与命中后排序偏低。多种子重现率描述计算搜索重复性，单独报告实验参照与模型限制。 [共晶重对接](ENVIRONMENT.zh-CN.md#benchmark)
+对公开共晶重对接同时报告排名第一对接位姿、搜索到的最接近实验对接位姿，以及后者的排名。这样可以区分搜索未命中与命中后排序偏低。多种子重现率描述计算搜索重复性，单独报告实验参照与模型限制。 [共晶重对接](ENVIRONMENT.zh-CN.md#benchmark)
 
 <a name="interaction-review"></a>
 
 ## 6. 亚基对称性与相互作用复核
 
-**链互换后可能是同一个候选结合模式。** 先根据接触残基和结构模型确定比较的亚基。按序列与结构匹配 receptor（受体） Cα，在一致的构象区域计算 Kabsch 刚体变换。将**同一个**receptor（受体）变换施加到移动亚基及其配体，再算固定坐标系配体 RMSD。界面 docking pose（对接位姿）还需把参与接触的其他链纳入同一映射。分别报告匹配原子数、亚基对齐 RMSD、配体 RMSD 和接触关系。链各自独立拟合或重新叠合配体可能掩盖口袋位置差异。<sup>[9](#ref-9)</sup> [Kabsch 1976](https://doi.org/10.1107/S0567739476001873)
+**链互换后可能是同一个候选结合模式。** 先根据接触残基和结构模型确定比较的亚基。按序列与结构匹配 receptor（受体） Cα，在一致的构象区域计算 Kabsch 刚体变换。将**同一个**receptor（受体）变换施加到移动亚基及其配体，再算固定坐标系配体 RMSD。界面对接位姿还需把参与接触的其他链纳入同一映射。分别报告匹配原子数、亚基对齐 RMSD、配体 RMSD 和接触关系。链各自独立拟合或重新叠合配体可能掩盖口袋位置差异。<sup>[9](#ref-9)</sup> [Kabsch 1976](https://doi.org/10.1107/S0567739476001873)
 
 以下函数接收按相同顺序匹配的两组 receptor（受体）坐标。配体输入为随移动亚基一起变换的 heavy atom（重原子）坐标。若配体原子序不同，先建立映射或将变换后坐标交给第 5 节的对称性校正 RMSD。
 
@@ -399,7 +399,7 @@ def transfer_receptor_frame(moving_ca, fixed_ca, ligand_xyz):
     return receptor_rmsd, transformed_ligand
 ```
 
-**用实际对接的 receptor（受体）模型构建复合物。** 将所选单一 docking pose（对接位姿）导出 SDF。核对配体与原始输出的 heavy atom（重原子）映射和坐标。用于绘图的 receptor（受体） PDB 与打分用 PDBQT 需按原子身份核对坐标和组分；单向最近邻距离适合做快速几何排查。保留 receptor（受体）中已核实的连接、配体化学结构和复合物中唯一的配体残基标识。
+**用实际对接的 receptor（受体）模型构建复合物。** 将所选单一对接位姿导出 SDF。核对配体与原始输出的 heavy atom（重原子）映射和坐标。用于绘图的 receptor（受体） PDB 与打分用 PDBQT 需按原子身份核对坐标和组分；单向最近邻距离适合做快速几何排查。保留 receptor（受体）中已核实的连接、配体化学结构和复合物中唯一的配体残基标识。
 
 **环境：** `docking-gromacs`。**预期文件或核查依据：** `selected_pose.sdf`。耗时和磁盘规划见快速入门的分阶段表。
 
@@ -419,8 +419,8 @@ plip -f complex.pdb -o interactions -x -t --maxthreads 1
 | 阶段 | 至少归档 |
 | --- | --- |
 | 输入与制备 | 数据来源和版本、链与组分清单、化学状态、修复前后差异、参数化日志和软件版本 |
-| 全局与局部搜索 | 盒中心与尺寸（Å）、覆盖报告、任务参数与种子、输入输出哈希、任务状态和 docking pose（对接位姿）数 |
-| docking pose（对接位姿）验收与解读 | 原始模式编号、化学映射、排除原因、参考口袋、种子支持、最终实际 docking pose（对接位姿）、原始 XML 和复查表 |
+| 全局与局部搜索 | 盒中心与尺寸（Å）、覆盖报告、任务参数与种子、输入输出哈希、任务状态和对接位姿数 |
+| 对接位姿验收与解读 | 原始模式编号、化学映射、排除原因、参考口袋、种子支持、最终实际对接位姿、原始 XML 和复查表 |
 
 ### 工具
 
@@ -430,7 +430,7 @@ plip -f complex.pdb -o interactions -x -t --maxthreads 1
 | PDBFixer / OpenMM | 已解析残基缺原子修复和坐标读写 | [PDBFixer manual](https://github.com/openmm/pdbfixer/blob/master/Manual.html) · [OpenMM](https://github.com/openmm/openmm) |
 | PyMOL Open Source | rotamer 排查和结构图 | [PyMOL](https://pymol.org/) · [Open-source repository](https://github.com/schrodinger/pymol-open-source) |
 | MolScrub / RDKit | 化学状态、构象与 RMSD | [MolScrub](https://github.com/forlilab/molscrub) · [RDKit](https://github.com/rdkit/rdkit) · [RDKit documentation](https://www.rdkit.org/docs/) |
-| Meeko | receptor（受体）与配体制备、恢复 docking pose（对接位姿） | [Documentation](https://meeko.readthedocs.io/) · [GitHub](https://github.com/forlilab/Meeko) |
+| Meeko | receptor（受体）与配体制备、恢复对接位姿 | [Documentation](https://meeko.readthedocs.io/) · [GitHub](https://github.com/forlilab/Meeko) |
 | NumPy / SciPy | 坐标、空间索引和距离检查 | [NumPy](https://numpy.org/doc/stable/) · [SciPy cKDTree](https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.cKDTree.html) |
 | PLIP | 相互作用注释与复核 | [Open-source repository and CLI](https://github.com/pharmai/plip) |
 

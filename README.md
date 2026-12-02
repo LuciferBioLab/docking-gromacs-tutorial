@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-Languages synchronized 2026-11-29. [Verified workflow commit](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914).
+Languages synchronized 2026-12-02. [CPU reference verification commit](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914).
 
 A reproducible workflow for soluble protein–ligand docking and molecular dynamics. Use dedicated modeling for membrane systems, covalent ligands, essential metals or cofactors, and nonstandard residues. The public 1IEP example uses a defined **+1** ligand microstate.
 

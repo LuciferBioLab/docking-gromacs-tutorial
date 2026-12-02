@@ -2,7 +2,7 @@
 
 [English](SYSTEM_SETUP.md) · **简体中文**
 
-中英文同步于 2026-11-29。[已验证的工作流提交](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914)。
+中英文同步于 2026-12-02。[CPU 参考流程验证提交](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914)。
 
 [仓库首页](../README.zh-CN.md#contents)
 
@@ -19,13 +19,13 @@
 | A · AMBER | AMBER99SB-ILDN | GAFF2，AM1-BCC，经 AmberTools / ACPYPE | AMBER 端口的 TIP3P 与匹配离子，PME，示例 1.0 nm 截断 |
 | B · CHARMM | MacKerell Lab GROMACS 端口的 CHARMM36m | 版本匹配的 CGenFF 类型、电荷和键合参数 | CHARMM TIP3P 与匹配离子，PME，普通截断端口用 1.0–1.2 nm 的 LJ 力切换 |
 
-常规可溶蛋白和结构明确的有机配体可采用 A。实验室已有 CHARMM 体系、需与既有 CHARMM 模型对照，或采用 CHARMM36m 的理由明确且可获得质量合格的配体参数时，可用 B。两套 force field（力场）比较时固定化学状态和起始 docking pose（对接位姿），各自使用匹配的水、离子和非键合参数，并独立平衡。 [Amber manuals](https://ambermd.org/Manuals.php) · [GROMACS force-field notes](https://manual.gromacs.org/2026.3/user-guide/force-fields.html) · [MacKerell force-field ports](https://mackerell.umaryland.edu/charmm_ff.shtml)
+常规可溶蛋白和结构明确的有机配体可采用 A。实验室已有 CHARMM 体系、需与既有 CHARMM 模型对照，或采用 CHARMM36m 的理由明确且可获得质量合格的配体参数时，可用 B。两套 force field（力场）比较时固定化学状态和起始对接位姿（docking pose），各自使用匹配的水、离子和非键合参数，并独立平衡。 [Amber manuals](https://ambermd.org/Manuals.php) · [GROMACS force-field notes](https://manual.gromacs.org/2026.3/user-guide/force-fields.html) · [MacKerell force-field ports](https://mackerell.umaryland.edu/charmm_ff.shtml)
 
 在包含 `protein.pdb` 和 `lig_pose.sdf` 的重复目录操作。可使用完整的 `docking-gromacs` 环境，或分别激活 `ligandtools` 做 AMBER 配体制备、激活 `docktools` 做 CHARMM MOL2 转换。执行 GROMACS 步骤时使用 `gmx-cpu` 或已选定的 2026.3 构建。用完 `cgenff-tools` 后，先切回 GROMACS 环境再转换坐标。
 
 ### 路线 A · GAFF2 + AM1-BCC 配体
 
-Open Babel 在这里仅做格式转换，保持已有 3D 几何。示例的 `-n 0` 适用于已确认的中性配体。根据配体实际整数净电荷改为 `-n -1`、`-n 1` 等。 [AmberTools](https://ambermd.org/AmberTools.php) · [ACPYPE quick start](https://acpype.readthedocs.io/en/latest/)
+用 Open Babel 转换格式并保留已有三维坐标。用 RDKit 从已核验、单记录的 `lig_pose.sdf` 读取整数形式电荷（单位 e），作为 ACPYPE 的 `-n` 参数并保存。读取脚本会拒绝无效 SDF、多条记录和含多个不连通片段的结构。执行前先审核配体质子化状态。 [AmberTools](https://ambermd.org/AmberTools.php) · [ACPYPE quick start](https://acpype.readthedocs.io/en/latest/)
 
 **环境：** `docking-gromacs / ligandtools`。**预期文件或核查依据：** 终端输出或下方命令指定的文件。耗时和磁盘规划见快速入门的分阶段表。
 
@@ -42,11 +42,11 @@ obrms lig_pose.sdf lig_pose_roundtrip.sdf
 **环境：** `docking-gromacs / ligandtools`。**预期文件或核查依据：** 终端输出或下方命令指定的文件。耗时和磁盘规划见快速入门的分阶段表。
 
 ```bash
-acpype -i lig_pose.mol2 -b LIG -a gaff2 -c bcc -n 0
-
-ls -lh LIG.acpype
-cp LIG.acpype/LIG_GMX.gro ligand.gro
-cp LIG.acpype/LIG_GMX.itp ligand.itp
+ligand_charge=$(python "${tutorial_root:?Set the absolute tutorial checkout path}/scripts/example_io.py" formal-charge lig_pose.sdf) &&
+  printf '%s\n' "$ligand_charge" > ligand_formal_charge.txt &&
+  acpype -i lig_pose.mol2 -b LIG -a gaff2 -c bcc -n "$ligand_charge" &&
+  cp LIG.acpype/LIG_GMX.gro ligand.gro &&
+  cp LIG.acpype/LIG_GMX.itp ligand.itp
 ```
 
 这条命令由 ACPYPE 调用 AmberTools。`antechamber` 分配 GAFF2 原子类型，`sqm` 参与 AM1-BCC 电荷流程，`parmchk2` 查找并补充缺失参数，`tleap` 生成 Amber topology（拓扑），ACPYPE 导出 GROMACS 坐标和 topology（拓扑）。<sup>[11](REFERENCES.zh-CN.md#ref-11),[12](REFERENCES.zh-CN.md#ref-12),[13](REFERENCES.zh-CN.md#ref-13),[14](REFERENCES.zh-CN.md#ref-14)</sup> [Amber manuals](https://ambermd.org/Manuals.php) · [ACPYPE source](https://github.com/alanwilter/acpype)
@@ -62,9 +62,11 @@ cp LIG.acpype/LIG_GMX.itp ligand.itp
 **环境：** `docking-gromacs / docktools`。**预期文件或核查依据：** 终端输出或下方命令指定的文件。耗时和磁盘规划见快速入门的分阶段表。
 
 ```bash
-obabel lig_pose.sdf -O lig_pose.mol2 --title LIG
-obabel lig_pose.sdf -ocan
-obabel lig_pose.mol2 -ocan
+ligand_charge=$(python "${tutorial_root:?Set the absolute tutorial checkout path}/scripts/example_io.py" formal-charge lig_pose.sdf) &&
+  printf '%s\n' "$ligand_charge" > ligand_formal_charge.txt &&
+  obabel lig_pose.sdf -O lig_pose.mol2 --title LIG &&
+  obabel lig_pose.sdf -ocan &&
+  obabel lig_pose.mol2 -ocan
 ```
 
 2. 向 [CGenFF Service](https://cgenff.silcsbio.com/) 提交该 MOL2，保存包含配体 topology（拓扑）和附加参数的 CHARMM stream 文件为 `lig_pose.str`。记录 CGenFF 参数**版本**、`RESI` 名称、整数电荷与罚分。下例的 `LIG` 以 `RESI` 行的实际名称为准。高罚分提示类比参数需要复核，SilcsBio 指南中通常建议对大于 50 的条目进一步优化。 [CGenFF stream format and penalties](https://docs.silcsbio.com/2026/cgenff/usage.html)
@@ -122,12 +124,13 @@ head -n 2 ligand.gro
 | 体系 topology（拓扑） | 将 `lig.prm` 放在 CHARMM force field（力场） include 之后、首个 `[ moleculetype ]` 之前。加入 `ligand.itp`，并在 `[ molecules ]` 填入该配体的实际分子类型。平衡前检查 `grompp -pp` 展开的 topology（拓扑）。 [复合物组装](#complex-assembly) |
 | 模拟设置 | 归档移植包的实际水和离子 include。对普通截断示例，在预处理后 MDP 核对 1.0–1.2 nm 的 LJ 力切换。 [运行参数](#simulation) |
 
-下方命令核对单配体 GRO 和 ITP 的原子顺序及电荷和。若配体带电，把命令中的 `0` 换成已独立核验的整数净电荷。电荷容差是文件核验的示例设置。
+下方检查核对单个配体 GRO 与 ITP 的原子顺序和部分电荷总和。预期整数净电荷取自制备 MOL2 时保存的 `ligand_formal_charge.txt`。容差是此项文件检查的示例。
 
 **环境：** `docking-gromacs`。**预期文件或核查依据：** 终端输出或下方命令指定的文件。耗时和磁盘规划见快速入门的分阶段表。
 
 ```bash
-python - 0 <<'PYTHON'
+read -r ligand_charge < ligand_formal_charge.txt &&
+  python - "$ligand_charge" <<'PYTHON'
 from math import fsum, isfinite
 from pathlib import Path
 import re
@@ -208,22 +211,40 @@ source "$HOME/opt/gromacs-2026.3-cuda/bin/GMXRC"
 gmx --version
 ```
 
-**路线 A**
+<a name="histidine-handoff"></a>
 
-**环境：** `GROMACS 2026.3`。**预期文件或核查依据：** `protein.gro`, `topol.top`。耗时和磁盘规划见快速入门的分阶段表。
+### 组装前核对组氨酸质子化状态
+
+把实际 Meeko 对接制备导出的 `receptor_prepared.pdb` 与 `protein.pdb` 放在同一目录。沿用已审核的链、残基号、插入码和受体坐标系。文件检查使用 Python 3.11 或更新版本。执行 `pdb2gmx -ignh -his` 前先输出预期的 His 状态。`-ignh` 会重建输入氢，`-his` 可逐个选择环上的质子化状态。结合输入残基顺序和清单对应提示，并核对所用力场的选项说明。仅有 HD1 为 Nδ1-H（AMBER HID / CHARMM HSD），仅有 HE2 为 Nε2-H（HIE / HSE），两者都有为双质子化（HIP / HSP）。血红素配位或其他非标准 His 需单独审核专用模型。[GROMACS 2026.3 pdb2gmx](https://manual.gromacs.org/2026.3/onlinehelp/gmx-pdb2gmx.html) · [Meeko 受体选项](https://meeko.readthedocs.io/en/develop/rec_cli_options.html)
 
 ```bash
-gmx pdb2gmx -f protein.pdb -o protein.gro -p topol.top -i posre.itp  -ff amber99sb-ildn -water tip3p -ignh
-cp topol.top topol_protein.top
+python "${tutorial_root:?Set the absolute tutorial checkout path}/scripts/check_histidines.py" \
+  receptor_prepared.pdb
+```
+
+**路线 A**
+
+**环境：** `GROMACS 2026.3`。**预期文件或核查依据：** `protein_md.pdb`, `topol.top`。耗时和磁盘规划见快速入门的分阶段表。
+
+```bash
+gmx pdb2gmx -f protein.pdb -o protein_md.pdb -p topol.top -i posre.itp  -ff amber99sb-ildn -water tip3p -ignh -his -norenum
 ```
 
 **路线 B**
 
-**环境：** `GROMACS 2026.3`。**预期文件或核查依据：** `protein.gro`, `topol.top`。耗时和磁盘规划见快速入门的分阶段表。
+**环境：** `GROMACS 2026.3`。**预期文件或核查依据：** `protein_md.pdb`, `topol.top`。耗时和磁盘规划见快速入门的分阶段表。
 
 ```bash
-gmx pdb2gmx -f protein.pdb -o protein.gro -p topol.top -i posre.itp  -ff charmm36-feb2026_cgenff-5.0 -water tip3p -ignh
-cp topol.top topol_protein.top
+gmx pdb2gmx -f protein.pdb -o protein_md.pdb -p topol.top -i posre.itp  -ff charmm36-feb2026_cgenff-5.0 -water tip3p -ignh -his -norenum
+```
+
+任选一条力场命令完成后、组装前，执行下方核查。脚本按链、残基号和插入码匹配，比较 HD1/HE2，并核对原坐标系中的环重原子位置。若不符，先复核所选模板，再生成 GRO。若缺少对接制备记录，先找回原始制备方案并验证对应 PDBQT。归档两份 PDB 和执行命令，另行审核 His 以外预期的质子化差异，包括末端、酸性残基和配位残基。
+
+```bash
+python "${tutorial_root:?Set the absolute tutorial checkout path}/scripts/check_histidines.py" \
+  receptor_prepared.pdb protein_md.pdb &&
+  gmx editconf -f protein_md.pdb -o protein.gro &&
+  cp topol.top topol_protein.top
 ```
 
 两条路线均应核对末端、His、二硫键、链连接和 TIP3P 实际 include。需要显式指定 His 时检查当前 force field（力场）与 `pdb2gmx -h`。AMBER 特殊端基按该 force field（力场）的命名规则处理。 [pdb2gmx reference](https://manual.gromacs.org/current/onlinehelp/gmx-pdb2gmx.html)
@@ -318,7 +339,7 @@ wc -l complex_raw.gro
 
 ### `ions.mdp` · 加离子预处理
 
-此文件仅生成 `genion` 所需的 TPR。
+生成加离子用的 TPR 时保留 `coulombtype = Cut-off`。中和前体系可能带净电荷，开启 PME 时 `grompp` 可能因净电荷警告而停下。`genion` 根据拓扑和溶剂坐标以离子替换溶剂。后续能量最小化和 MD 的 MDP 使用 PME。[GROMACS 2026.3 genion](https://manual.gromacs.org/2026.3/onlinehelp/gmx-genion.html)
 
 ```ini
 integrator      = steep
@@ -423,6 +444,16 @@ cp npt.mdp md.mdp
 # Optional smoke test and pilot
 cp npt.mdp smoke.mdp
 cp npt.mdp pilot.mdp
+```
+
+将以下设置写入教学示例的 100 ns `md.mdp`，每个键仅保留一条。`System` 为步骤 11 默认分析所需的全原子组。
+
+```ini
+nsteps                  = 50000000
+nstenergy               = 5000
+nstlog                  = 5000
+nstxout-compressed      = 5000
+compressed-x-grps       = System
 ```
 
 | 文件 | `nsteps` | 时长 | `nstenergy`, `nstlog`, `nstxout-compressed` |

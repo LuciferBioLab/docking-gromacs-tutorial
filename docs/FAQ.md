@@ -2,7 +2,7 @@
 
 **English** · [简体中文](FAQ.zh-CN.md)
 
-Languages synchronized 2026-11-29. [Verified workflow commit](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914).
+Languages synchronized 2026-12-02. [CPU reference verification commit](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914).
 
 [Repository home](../README.md#contents)
 
@@ -34,7 +34,7 @@ The pinned prepared SDF encodes a protonated ligand. Open Babel round-trips the 
 Explicit valence for atom # 16 N, 4, is greater than permitted
 ```
 
-Use the verified input charge with ACPYPE. The GROMACS examples elsewhere use a neutral generic ligand only when declared.
+The AMBER workflow reads the formal charge from the verified pose SDF and passes it to ACPYPE. Compare it with the sum of partial charges in the ligand topology.
 
 ## What about WSL2, quoting, and permissions?
 

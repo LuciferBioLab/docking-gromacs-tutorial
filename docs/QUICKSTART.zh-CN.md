@@ -2,7 +2,7 @@
 
 [English](QUICKSTART.md) · **简体中文**
 
-中英文同步于 2026-11-29。[已验证的工作流提交](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914)。
+中英文同步于 2026-12-02。[CPU 参考流程验证提交](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914)。
 
 [仓库首页](../README.zh-CN.md#contents)
 
@@ -18,7 +18,7 @@ cd docking-gromacs-tutorial
 | 已有材料 | 入门路线 |
 | --- | --- |
 | 已有受体和配体，或尚无制备好的输入 | [只做对接](#dock) |
-| 已核验的对接位姿，或已建系的 MD 输入 | [从已有位姿开始 MD](#existing-pose) |
+| 已核验的对接位姿（docking pose），或已建系的 MD 输入 | [从已有位姿开始 MD](#existing-pose) |
 | 已有轨迹，或已算好的指标和结构 | [分析或出图](#existing-trajectory) |
 
 <a name="dock"></a>
@@ -47,7 +47,7 @@ Top-1 RMSD 0.350 Å; best sampled RMSD 0.350 Å.
 PASS stage 05
 ```
 
-Vina 第一名得分为 −13.270 kcal/mol，报告为对接分数。RMSD 使用对称等效的 heavy atom（重原子）匹配，在原 receptor（受体）坐标系下与归档的配体实例比较。无配体独立叠合，也无需再次叠合 receptor（受体）。三条 docking pose（对接位姿）的结果为 0.350、12.304、12.192 Å。CI 检查要求至少采到一条 ≤2 Å 的 docking pose（对接位姿）。浮点值会随程序和平台有所差异。
+Vina 第一名得分为 −13.270 kcal/mol，报告为对接分数。RMSD 使用对称等效的 heavy atom（重原子）匹配，在原 receptor（受体）坐标系下与归档的配体实例比较。无配体独立叠合，也无需再次叠合 receptor（受体）。三条对接位姿的结果为 0.350、12.304、12.192 Å。CI 检查要求至少采到一条 ≤2 Å 的对接位姿。浮点值会随程序和平台有所差异。
 
 [输入来源](../examples/1iep/PROVENANCE.md) · [三个共晶参考](../examples/regression/PROVENANCE.md) · [回归 RMSD 脚本](../scripts/redocking_rmsd.py)
 
@@ -55,11 +55,13 @@ Vina 第一名得分为 −13.270 kcal/mol，报告为对接分数。RMSD 使用
 
 <a name="existing-pose"></a>
 
-## 从已有 docking pose（对接位姿）开始 MD
+## 从已有对接位姿开始 MD
 
 使用 Linux 或 WSL2 Bash。若需要同时使用 AmberTools、ACPYPE、RDKit 与 GROMACS，从仓库根目录创建或激活完整的 CPU 环境。使用[拆分环境](ENVIRONMENT.zh-CN.md#setup)时，按各阶段命令切换。
 
 准备已审查、可用于 MD 的蛋白 PDB，以及单记录位姿 SDF。核对 SDF 的键级、手性、整数净电荷和对接重原子坐标，确认两者处于**同一 receptor（受体）坐标系**。若只有 PDBQT 位姿，先按[步骤 05](DOCKING.zh-CN.md#pose-handoff)恢复 SDF。保留原始配体化学结构和原子映射。每个 force field（力场）、位姿和重复使用独立目录，执行前替换下方示例源路径。
+
+将 Meeko 制备时导出的受体 PDB 一并带入[组氨酸核查](SYSTEM_SETUP.zh-CN.md#histidine-handoff)。旧对接项目先找回实际制备记录，再建新 MD 体系。以下命令从仓库根目录执行。
 
 ```bash
 conda env create -f environment.yml
@@ -67,13 +69,16 @@ conda activate docking-gromacs
 ```
 
 ```bash
+tutorial_root=$(pwd -P)
 protein='/path/to/reviewed_protein.pdb'
+prepared='/path/to/meeko/receptor_prepared.pdb'
 pose='/path/to/verified_pose.sdf'
 run='runs/study01/amber_pose01_rep01'
 
-test -s "$protein" && test -s "$pose" &&
+test -s "$protein" && test -s "$prepared" && test -s "$pose" &&
   mkdir -p -- "$(dirname -- "$run")" && mkdir -- "$run" &&
   cp -- "$protein" "$run/protein.pdb" &&
+  cp -- "$prepared" "$run/receptor_prepared.pdb" &&
   cp -- "$pose" "$run/lig_pose.sdf" &&
   cd -- "$run"
 ```
@@ -111,7 +116,7 @@ make quickstart RUN=runs/1iep-1ns THREADS=4
 | 目标 | 必需工具或文件 | 可略过 |
 | --- | --- | --- |
 | 只做对接 | Vina、Meeko、RDKit、Open Babel、已制备 receptor（受体）与配体、搜索盒 | GROMACS、AmberTools、生产段、绘图 |
-| 用已核验的 docking pose（对接位姿）跑 MD | 原始化学图、核验后的坐标、选定的 force field（力场）、GROMACS | 来源与 atom mapping（原子映射）均已核验时，可略去重对接 |
+| 用已核验的对接位姿跑 MD | 原始化学图、核验后的坐标、选定的 force field（力场）、GROMACS | 来源与 atom mapping（原子映射）均已核验时，可略去重对接 |
 | 只分析或出图 | 相匹配的轨迹、topology（拓扑）或参考文件、索引以及所选分析工具 | 文件一致时可略过对接、参数化和重跑 MD |
 
 | 阶段 | 输入 → 预期输出 | 规划耗时和磁盘 |
@@ -135,7 +140,7 @@ make quickstart RUN=runs/1iep-1ns THREADS=4
 
 ## 版本与平台矩阵
 
-验证记录日期为 **2026-11-28**。复现目标是与本文命令同一份仓库快照。发表时另记 `git rev-parse HEAD` 与环境锁的哈希。
+下表版本与观测结果来自 **2026-11-28** 归档的 CPU 参考运行。复现归档时使用页面上方的参考提交，后续运行记录实际提交和环境。发表时另记 `git rev-parse HEAD` 与环境锁的哈希。
 
 | 组件 | 版本或路线 | 验证 |
 | --- | --- | --- |
@@ -167,6 +172,8 @@ conda create -n docking-gromacs-locked --file environment/linux-64.explicit.txt
 ## 验证范围
 
 完整的 01–12 CPU 短测试已用 4 个线程通过。生产段为 2 ps，生成经准备的 topology（拓扑）、可读的 TPR、CPT、XTC 及按蛋白叠合后的配体 RMSD 序列。生产段日志实测 **14.36 ns/day**，数值含短运行开销，另需计入参数化与制备时间。见[验证产物](../examples/expected/README.md)。
+
+**归档示例的组氨酸核查。** 公开 1IEP 对接输入 PDB 的 6 个 His 均含 HD1 和 HE2。v0.1.0 MD 拓扑中，每个对应 His 只含其中一个。重对接和 2 ps 归档保留原始来源，用于演示文件交接。新版要求 MD 的 His 与制备后的对接受体一致。修订后的 MD 流程尚未重跑。[公开示例来源](../examples/1iep/PROVENANCE.md#archived-histidine-audit)
 
 | 流程 | 验证依据与状态 |
 | --- | --- |

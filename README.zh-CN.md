@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文**
 
-中英文同步于 2026-11-29。[已验证的工作流提交](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914)。
+中英文同步于 2026-12-02。[CPU 参考流程验证提交](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914)。
 
 面向可溶性蛋白–配体体系的可复现分子对接与分子动力学工作流。膜体系、共价配体、必需金属或辅因子、非标准残基需采用专用建模方案。公开 1IEP 示例采用已确定的 **+1** 配体微观状态。
 
@@ -24,7 +24,7 @@
 
 ![从分子对接到分子动力学](assets/workflow-cover.zh-CN.webp)
 
-**核验 docking pose（对接位姿）交接。** 保留原始配体化学身份，通过 Meeko 元数据或 RDKit 显式原子映射回填对接坐标。[两套交接路线](docs/DOCKING.zh-CN.md#pose-handoff) · [Chem3D/PyMOL 对照](docs/TROUBLESHOOTING.zh-CN.md#chem3d-pymol-topology)。
+**核验对接位姿（docking pose）交接。** 保留原始配体化学身份，通过 Meeko 元数据或 RDKit 显式原子映射回填对接坐标。[两套交接路线](docs/DOCKING.zh-CN.md#pose-handoff) · [Chem3D/PyMOL 对照](docs/TROUBLESHOOTING.zh-CN.md#chem3d-pymol-topology)。
 
 <a name="start-here"></a>
 

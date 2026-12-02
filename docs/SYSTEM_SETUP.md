@@ -2,7 +2,7 @@
 
 **English** · [简体中文](SYSTEM_SETUP.zh-CN.md)
 
-Languages synchronized 2026-11-29. [Verified workflow commit](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914).
+Languages synchronized 2026-12-02. [CPU reference verification commit](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914).
 
 [Repository home](../README.md#contents)
 
@@ -25,7 +25,7 @@ Work in the replicate directory containing `protein.pdb` and `lig_pose.sdf`. Use
 
 ### Route A · GAFF2 + AM1-BCC ligand
 
-Use Open Babel for format conversion while preserving the existing 3D geometry. The example's `-n 0` assumes a verified neutral ligand. Set `-n -1`, `-n 1`, or another integer according to the selected chemical state's net charge. [AmberTools](https://ambermd.org/AmberTools.php) · [ACPYPE quick start](https://acpype.readthedocs.io/en/latest/)
+Use Open Babel for format conversion while preserving the existing 3D geometry. Derive ACPYPE's integer `-n` from the verified single-record `lig_pose.sdf` with RDKit. Archive the formal charge in units of e. The reader rejects invalid, multi-record and disconnected inputs. Review protonation before this step. [AmberTools](https://ambermd.org/AmberTools.php) · [ACPYPE quick start](https://acpype.readthedocs.io/en/latest/)
 
 **Environment:** `docking-gromacs or ligandtools`. **Expected files or evidence:** terminal output or the paths named below. For planning, use the per-stage budget in the quickstart.
 
@@ -42,11 +42,11 @@ Compare molecular connectivity, net charge, and stereochemistry across the SDF r
 **Environment:** `docking-gromacs or ligandtools`. **Expected files or evidence:** terminal output or the paths named below. For planning, use the per-stage budget in the quickstart.
 
 ```bash
-acpype -i lig_pose.mol2 -b LIG -a gaff2 -c bcc -n 0
-
-ls -lh LIG.acpype
-cp LIG.acpype/LIG_GMX.gro ligand.gro
-cp LIG.acpype/LIG_GMX.itp ligand.itp
+ligand_charge=$(python "${tutorial_root:?Set the absolute tutorial checkout path}/scripts/example_io.py" formal-charge lig_pose.sdf) &&
+  printf '%s\n' "$ligand_charge" > ligand_formal_charge.txt &&
+  acpype -i lig_pose.mol2 -b LIG -a gaff2 -c bcc -n "$ligand_charge" &&
+  cp LIG.acpype/LIG_GMX.gro ligand.gro &&
+  cp LIG.acpype/LIG_GMX.itp ligand.itp
 ```
 
 ACPYPE invokes AmberTools for parameterization. `antechamber` assigns GAFF2 atom types, `sqm` participates in AM1-BCC charge calculation, `parmchk2` identifies and supplies missing parameter terms, and `tleap` builds the Amber topology. ACPYPE exports GROMACS-compatible coordinates and topology.<sup>[11](REFERENCES.md#ref-11),[12](REFERENCES.md#ref-12),[13](REFERENCES.md#ref-13),[14](REFERENCES.md#ref-14)</sup> [Amber manuals](https://ambermd.org/Manuals.php) · [ACPYPE source](https://github.com/alanwilter/acpype)
@@ -62,9 +62,11 @@ Use the filenames produced by your ACPYPE version. Inspect the Antechamber, SQM,
 **Environment:** `docking-gromacs or docktools`. **Expected files or evidence:** terminal output or the paths named below. For planning, use the per-stage budget in the quickstart.
 
 ```bash
-obabel lig_pose.sdf -O lig_pose.mol2 --title LIG
-obabel lig_pose.sdf -ocan
-obabel lig_pose.mol2 -ocan
+ligand_charge=$(python "${tutorial_root:?Set the absolute tutorial checkout path}/scripts/example_io.py" formal-charge lig_pose.sdf) &&
+  printf '%s\n' "$ligand_charge" > ligand_formal_charge.txt &&
+  obabel lig_pose.sdf -O lig_pose.mol2 --title LIG &&
+  obabel lig_pose.sdf -ocan &&
+  obabel lig_pose.mol2 -ocan
 ```
 
 2. Submit the MOL2 to the [CGenFF Service](https://cgenff.silcsbio.com/) and save the CHARMM stream containing the ligand topology and additional parameters as `lig_pose.str`. Record the **CGenFF parameter version**, `RESI` name, integer charge, and penalties. Replace `LIG` in the example with the actual `RESI` name. High penalties flag analogies for review. The SilcsBio guide typically recommends further optimization for values above 50. [CGenFF stream format and penalties](https://docs.silcsbio.com/2026/cgenff/usage.html)
@@ -122,12 +124,13 @@ Record the converter commit, GROMACS force-field archive hash, CGenFF parameter 
 | System topology | Include `lig.prm` after the CHARMM force-field include and before the first `[ moleculetype ]`. Include `ligand.itp` and record the exact ligand molecule type in `[ molecules ]`. Review the expanded topology from `grompp -pp` before equilibration. [Complex assembly](#complex-assembly) |
 | Simulation settings | Archive the water and ion includes selected by the port. For the cutoff example, verify the 1.0–1.2 nm LJ force-switch settings in the processed MDP. [Run parameters](#simulation) |
 
-The check below verifies the atom order and charge sum for the single-ligand GRO and ITP. Replace `0` with the independently verified integer charge if the ligand is charged. The charge tolerance shown is an example for this file check.
+The check below verifies the atom order and charge sum for the single-ligand GRO and ITP. Use the expected integer charge saved in `ligand_formal_charge.txt` during MOL2 preparation. The charge tolerance shown is an example for this file check.
 
 **Environment:** `docking-gromacs`. **Expected files or evidence:** terminal output or the paths named below. For planning, use the per-stage budget in the quickstart.
 
 ```bash
-python - 0 <<'PYTHON'
+read -r ligand_charge < ligand_formal_charge.txt &&
+  python - "$ligand_charge" <<'PYTHON'
 from math import fsum, isfinite
 from pathlib import Path
 import re
@@ -208,22 +211,40 @@ source "$HOME/opt/gromacs-2026.3-cuda/bin/GMXRC"
 gmx --version
 ```
 
-**Route A**
+<a name="histidine-handoff"></a>
 
-**Environment:** `GROMACS 2026.3`. **Expected files or evidence:** `protein.gro`, `topol.top`. For planning, use the per-stage budget in the quickstart.
+### Verify histidine protonation before assembly
+
+Place `receptor_prepared.pdb` from the actual Meeko docking preparation next to `protein.pdb`. Use the same reviewed chains, residue numbering, insertion codes and receptor frame. Use Python 3.11 or newer for the file checks. Print the expected His states before calling `pdb2gmx -ignh -his`. `-ignh` rebuilds input hydrogens, and `-his` lets you select the expected ring state. Match each prompt to the input residue order and the inventory. Use the descriptions shown by your force field: HD1 only means Nδ1-H (AMBER HID / CHARMM HSD), HE2 only means Nε2-H (HIE / HSE), both means double protonation (HIP / HSP). Pause for a heme-bound or otherwise nonstandard His and use a reviewed dedicated model. [GROMACS 2026.3 pdb2gmx](https://manual.gromacs.org/2026.3/onlinehelp/gmx-pdb2gmx.html) · [Meeko receptor options](https://meeko.readthedocs.io/en/develop/rec_cli_options.html)
 
 ```bash
-gmx pdb2gmx -f protein.pdb -o protein.gro -p topol.top -i posre.itp  -ff amber99sb-ildn -water tip3p -ignh
-cp topol.top topol_protein.top
+python "${tutorial_root:?Set the absolute tutorial checkout path}/scripts/check_histidines.py" \
+  receptor_prepared.pdb
+```
+
+**Route A**
+
+**Environment:** `GROMACS 2026.3`. **Expected files or evidence:** `protein_md.pdb`, `topol.top`. For planning, use the per-stage budget in the quickstart.
+
+```bash
+gmx pdb2gmx -f protein.pdb -o protein_md.pdb -p topol.top -i posre.itp  -ff amber99sb-ildn -water tip3p -ignh -his -norenum
 ```
 
 **Route B**
 
-**Environment:** `GROMACS 2026.3`. **Expected files or evidence:** `protein.gro`, `topol.top`. For planning, use the per-stage budget in the quickstart.
+**Environment:** `GROMACS 2026.3`. **Expected files or evidence:** `protein_md.pdb`, `topol.top`. For planning, use the per-stage budget in the quickstart.
 
 ```bash
-gmx pdb2gmx -f protein.pdb -o protein.gro -p topol.top -i posre.itp  -ff charmm36-feb2026_cgenff-5.0 -water tip3p -ignh
-cp topol.top topol_protein.top
+gmx pdb2gmx -f protein.pdb -o protein_md.pdb -p topol.top -i posre.itp  -ff charmm36-feb2026_cgenff-5.0 -water tip3p -ignh -his -norenum
+```
+
+Run the following check after either force-field command and before assembling. It matches chain, residue number and insertion code, compares HD1/HE2 and checks ring heavy-atom coordinates in the original frame. If there is a mismatch, stop and review the selected template before generating the GRO. If the docking evidence is missing, recover the original preparation and verify its PDBQT before proceeding. Archive both PDB files and the commands. Also review any intended protonation differences outside His, including termini, acidic residues and coordinated residues.
+
+```bash
+python "${tutorial_root:?Set the absolute tutorial checkout path}/scripts/check_histidines.py" \
+  receptor_prepared.pdb protein_md.pdb &&
+  gmx editconf -f protein_md.pdb -o protein.gro &&
+  cp topol.top topol_protein.top
 ```
 
 Verify termini, histidine protonation states, disulfide bonds, chain connectivity, and the TIP3P include selected by the force field. Consult the force-field documentation and `pdb2gmx -h` to select explicit histidine states. Follow the AMBER naming convention for nonstandard termini. [pdb2gmx reference](https://manual.gromacs.org/current/onlinehelp/gmx-pdb2gmx.html)
@@ -318,7 +339,7 @@ The example uses 300 K, 1 bar, 0.15 M added NaCl, particle mesh Ewald (PME), and
 
 ### `ions.mdp` · Ion-placement preprocessing
 
-Use this file to generate the TPR input for `genion`.
+Keep `coulombtype = Cut-off` for the ion-placement TPR. The pre-neutralization system may carry charge and PME can make `grompp` stop on its charge warning. `genion` uses the topology and solvent positions to replace solvent with ions. The subsequent minimization and MD MDPs use PME. [GROMACS 2026.3 genion](https://manual.gromacs.org/2026.3/onlinehelp/gmx-genion.html)
 
 ```ini
 integrator      = steep
@@ -423,6 +444,16 @@ cp npt.mdp md.mdp
 # Optional smoke test and pilot
 cp npt.mdp smoke.mdp
 cp npt.mdp pilot.mdp
+```
+
+Apply these overrides to the tutorial's 100 ns `md.mdp` and keep one line per key. `System` is the full atom group required by the default analysis in step 11.
+
+```ini
+nsteps                  = 50000000
+nstenergy               = 5000
+nstlog                  = 5000
+nstxout-compressed      = 5000
+compressed-x-grps       = System
 ```
 
 | File | `nsteps` | Duration | `nstenergy`, `nstlog`, `nstxout-compressed` |

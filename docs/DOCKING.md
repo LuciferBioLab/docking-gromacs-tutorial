@@ -2,7 +2,7 @@
 
 **English** · [简体中文](DOCKING.zh-CN.md)
 
-Languages synchronized 2026-11-29. [Verified workflow commit](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914).
+Languages synchronized 2026-12-02. [CPU reference verification commit](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914).
 
 [Repository home](../README.md#contents)
 
@@ -112,10 +112,15 @@ exit()
 
 **Environment:** `Bash`. **Expected files or evidence:** terminal output or the paths named below. For planning, use the per-stage budget in the quickstart.
 
+Set `tutorial_root` to the absolute path of the local tutorial checkout, then run the remaining commands from your docking project. Use the same variable for the checks in steps 04–07. Meeko's prepared receptor PDB records the ring hydrogens used for docking. Review any difference from the input before running Vina, and retain the prepared PDB with the PDBQT and log. Use curated, explicitly hydrogenated His residues with alternate locations resolved. [His handoff before MD](SYSTEM_SETUP.md#histidine-handoff)
+
 ```bash
-mk_prepare_receptor.py --read_pdb input/receptorH.pdb -o dock/receptor -p
-mk_prepare_ligand.py -i ligands/state001.sdf -o ligands/pdbqt/state001.pdbqt
-sha256sum input/* > qc/input_sha256.txt
+tutorial_root='/path/to/docking-gromacs-tutorial'
+mk_prepare_receptor.py --read_pdb input/receptorH.pdb -o dock/receptor -p \
+  --write_pdb dock/receptor_prepared.pdb &&
+  python "$tutorial_root/scripts/check_histidines.py" input/receptorH.pdb dock/receptor_prepared.pdb &&
+  mk_prepare_ligand.py -i ligands/state001.sdf -o ligands/pdbqt/state001.pdbqt &&
+  sha256sum input/* > qc/input_sha256.txt
 ```
 
 Write the six fields to `dock/box.txt` and substitute the actual center and edge lengths. Convert legacy AutoGrid interval counts to Å using the grid spacing. If the binding site is unknown, use a separate exploratory box and evaluate sampling and pocket plausibility.
@@ -166,13 +171,30 @@ mkdir dock/cpu_single_202601 &&
 **Environment:** `docktools`. **Expected files or evidence:** terminal output or the paths named below. For planning, use the per-stage budget in the quickstart.
 
 ```bash
-mkdir dock/cpu_batch_202601 &&
-  time vina --receptor dock/receptor.pdbqt --batch ligands/pdbqt/*.pdbqt  --config dock/box.txt --scoring vina --cpu 4 --exhaustiveness 32  --num_modes 20 --seed 202601 --dir dock/cpu_batch_202601  > dock/cpu_batch_202601/vina.log 2>&1 &&
-  find ligands/pdbqt -maxdepth 1 -type f -name '*.pdbqt' | wc -l &&
-  find dock/cpu_batch_202601 -maxdepth 1 -type f -name '*.pdbqt' | wc -l
+(
+  set -euo pipefail
+  shopt -s nullglob
+  ligands=(ligands/pdbqt/*.pdbqt)
+  if (( ${#ligands[@]} == 0 )); then
+    echo 'No input PDBQT files.' >&2
+    exit 1
+  fi
+  for ligand in "${ligands[@]}"; do
+    test -f "$ligand" || { printf 'Input is not a file: %s\n' "$ligand" >&2; exit 1; }
+  done
+  job=dock/cpu_batch_202601
+  mkdir "$job"
+  vina --receptor dock/receptor.pdbqt --batch "${ligands[@]}" \
+    --config dock/box.txt --scoring vina --cpu 4 --exhaustiveness 32 \
+    --num_modes 20 --seed 202601 --dir "$job" > "$job/vina.log" 2>&1
+  python "${tutorial_root:?Set the absolute tutorial checkout path}/scripts/vina_checks.py" \
+    batch ligands/pdbqt "$job"
+)
 ```
 
 `--batch` processes ligands sequentially against one receptor. `--cpu 4` sets the thread count for a Vina process. Split large libraries into separate jobs to parallelize within your CPU allocation. Use a separately defined box for each receptor. [Vina native batch mode](https://autodock-vina.readthedocs.io/en/latest/docking_in_batch.html)
+
+Vina 1.2.7 can skip a ligand it cannot parse and still exit successfully. The check compares input and output counts, matches every expected `<input>_out.pdbqt` basename, and verifies complete scored MODEL blocks. On failure, inspect the first failed entry in `vina.log` and use a new directory for the retry. [Vina 1.2.7 batch source](https://github.com/forlilab/AutoDock-Vina/blob/v1.2.7/src/main/main.cpp)
 
 #### Native Windows Vina and WSL2 handoff
 
@@ -208,7 +230,17 @@ New-Item -ItemType Directory -Path '.\dock\cpu_batch_win_202601' -ErrorAction St
     --scoring vina --cpu 4 --exhaustiveness 32 --num_modes 20 --seed 202601 `
     --dir .\dock\cpu_batch_win_202601 > .\dock\cpu_batch_win_202601\vina.log 2>&1
 if ($LASTEXITCODE -ne 0) { throw 'See the Vina log' }
-(Get-ChildItem '.\dock\cpu_batch_win_202601' -Filter '*.pdbqt' -File).Count
+$JobDir = '.\dock\cpu_batch_win_202601'
+$OutputFiles = @(Get-ChildItem -LiteralPath $JobDir -Filter '*.pdbqt' -File)
+if ($OutputFiles.Count -ne $Ligands.Count) {
+    throw "Expected $($Ligands.Count) PDBQT outputs, found $($OutputFiles.Count). See vina.log."
+}
+foreach ($InputFile in $Ligands) {
+    $Name = [IO.Path]::GetFileNameWithoutExtension($InputFile) + '_out.pdbqt'
+    if (!(Test-Path -LiteralPath (Join-Path $JobDir $Name) -PathType Leaf)) {
+        throw "Missing $Name. See vina.log."
+    }
+}
 ```
 
 Return to the same WSL Bash session and project root. Copy the entire batch output and inspect the log and poses. In a new terminal, set `win_job` again first. In step 05, set `pose_file` to the candidate file you copied back. Run subsequent setup and trajectory work on the WSL filesystem.
@@ -218,9 +250,10 @@ Return to the same WSL Bash session and project root. Copy the entire batch outp
 ```bash
 test -d "$win_job/dock/cpu_batch_win_202601" &&
   test ! -e dock/cpu_batch_win_202601 &&
-  cp -a "$win_job/dock/cpu_batch_win_202601" dock/
-find dock/cpu_batch_win_202601 -maxdepth 1 -type f -name '*.pdbqt' -print
-tail -20 dock/cpu_batch_win_202601/vina.log
+  cp -a "$win_job/dock/cpu_batch_win_202601" dock/ &&
+  python "${tutorial_root:?Set the absolute tutorial checkout path}/scripts/vina_checks.py" \
+    batch ligands/pdbqt dock/cpu_batch_win_202601 &&
+  tail -20 dock/cpu_batch_win_202601/vina.log
 ```
 
 ### B. NVIDIA GPU · Uni-Dock CUDA
@@ -350,19 +383,23 @@ Both workflows produce `lig_pose.sdf`. The source SDF defines the molecular grap
 
 Archive the original ligand SDF and docking output in separate work directories for each force field, pose, and replicate. The example uses `ff_family=amber` and a pose from the CPU run. For existing data, set `protein_file`, `source_sdf`, and `pose_file` to the matching files. For Windows or GPU output, use the exact PDBQT path returned by step 04. Set `ff_family=charmm` for CHARMM. The staging block enters a new replicate directory only after the copies succeed.
 
+Set `prepared_receptor` to the matching PDB exported by the docking preparation. Step 07 uses it to verify the MD histidines.
+
 **Environment:** `docktools`. **Expected files or evidence:** terminal output or the paths named below. For planning, use the per-stage budget in the quickstart.
 
 ```bash
 conda activate docktools
 ff_family=amber
 protein_file=input/protein.pdb
+prepared_receptor=dock/receptor_prepared.pdb
 source_sdf=ligands/state001.sdf
 pose_file=dock/cpu_single_202601/state001_out.pdbqt
 run_dir="md/${ff_family}_state001_pose01_rep01"
 
-test -s "$protein_file" && test -s "$source_sdf" && test -s "$pose_file" &&
+test -s "$protein_file" && test -s "$prepared_receptor" && test -s "$source_sdf" && test -s "$pose_file" &&
   mkdir -p -- "$(dirname -- "$run_dir")" && mkdir -- "$run_dir" &&
   cp -- "$protein_file" "$run_dir/protein.pdb" &&
+  cp -- "$prepared_receptor" "$run_dir/receptor_prepared.pdb" &&
   cp -- "$source_sdf" "$run_dir/state_original.sdf" &&
   cp -- "$pose_file" "$run_dir/selected_run.pdbqt" &&
   cd -- "$run_dir"
@@ -381,14 +418,16 @@ grep -m 1 '^REMARK SMILES IDX ' selected_run.pdbqt
 grep -m 1 '^REMARK H PARENT ' selected_run.pdbqt || true
 ```
 
-Export once the mapping checks pass. For legacy ADT output without Meeko metadata, follow route B. For any new docking run, record its engine, search settings, and pose-selection rationale separately.
-
-**Environment:** `docktools`. **Expected files or evidence:** `docked_poses.sdf`. For planning, use the per-stage budget in the quickstart.
+Display the Vina MODEL numbers and scores. For a top-score handoff, the check requires the first model to be MODEL 1 and to have the lowest reported Vina score across all complete models. A tie allows MODEL 1. Export the single validated model so an SDF record cannot silently point to another pose. For a consciously selected different pose, add `--model` followed by its reviewed MODEL number and record why it was selected. These commands use the Meeko-preserved Vina-format PDBQT route. For legacy ADT, use route B.
 
 ```bash
-mk_export.py selected_run.pdbqt -s docked_poses.sdf
-grep -E '^MODEL|^REMARK VINA RESULT' selected_run.pdbqt
-obabel docked_poses.sdf -ocan
+test ! -e lig_pose.sdf &&
+  grep -E '^MODEL|^REMARK VINA RESULT:' selected_run.pdbqt &&
+  python "${tutorial_root:?Set the absolute tutorial checkout path}/scripts/vina_checks.py" \
+    pose selected_run.pdbqt --output selected_pose.pdbqt &&
+  mk_export.py selected_pose.pdbqt -s lig_pose.sdf &&
+  obabel state_original.sdf -ocan &&
+  obabel lig_pose.sdf -ocan
 ```
 
 **Optional native SDF from Uni-Dock.** If a Uni-Dock PDBQT output lacks Meeko metadata, use Uni-Dock Tools to prepare GPU input from the original SDF and redock against the same receptor and box to produce SDF poses with a molecular graph. This optional fallback produces poses from a new docking job. Start from the step 05 replicate directory. The first command returns to the project root. Keep the `run_dir` variable set above. [Uni-Dock Tools instructions](https://github.com/dptech-corp/Uni-Dock/blob/main/unidock_tools/README.md)
@@ -423,14 +462,19 @@ conda activate docktools
 obabel docked_poses.sdf -ocan
 ```
 
-Before extracting a pose, verify its provenance and score. If it came from a PDBQT export, confirm the correspondence between its SDF record and PDBQT `MODEL`. The example selects record 1.
-
-**Environment:** `docktools`. **Expected files or evidence:** terminal output or the paths named below. For planning, use the per-stage budget in the quickstart.
+For this native Uni-Dock SDF fallback, review the score and coordinates for each SDF record, then enter the verified one-based record number. The Vina PDBQT assertion above applies to that format. The native SDF branch uses this separate explicit selection.
 
 ```bash
-obabel docked_poses.sdf -f 1 -l 1 -O lig_pose.sdf
-obabel state_original.sdf -ocan
-obabel lig_pose.sdf -ocan
+(
+  set -e
+  read -r -p 'Reviewed Uni-Dock SDF record number: ' record
+  [[ $record =~ ^[1-9][0-9]*$ ]]
+  test ! -e lig_pose.sdf
+  obabel docked_poses.sdf -f "$record" -l "$record" -O lig_pose.sdf
+  test -s lig_pose.sdf
+  obabel state_original.sdf -ocan
+  obabel lig_pose.sdf -ocan
+)
 ```
 
 <a name="legacy-adt-handoff"></a>

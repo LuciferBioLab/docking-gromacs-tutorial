@@ -2,7 +2,7 @@
 
 [English](RESEARCH.md) · **简体中文**
 
-中英文同步于 2026-11-28。[已验证的工作流提交](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914)。
+中英文同步于 2026-12-02。[CPU 参考流程验证提交](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914)。
 
 [仓库首页](../README.zh-CN.md#contents)
 
@@ -45,11 +45,11 @@ gmx pdb2gmx -f reviewed_assembly.pdb -o protein.gro -p protein.top -ff amber99sb
 
 根据研究方案选定蛋白 force field（力场），以及同体系的配体、水和离子参数。公开 CPU 短测试用 AMBER99SB-ILDN、GAFF2 和 AM1-BCC。CHARMM 参考路线采用 CHARMM36m、CGenFF，以及所选普通截断移植包的 CHARMM-modified TIP3P 和离子参数。记录确切的参数版本并归档 CGenFF 原子映射与惩分。参考 CGenFF 指南，低于 10 表示相近类比，10–50 建议验证所分配参数，高于 50 优先详细验证或重新参数化。重要扭转和电荷即使惩分较低，也要优先核对。<sup>[R3](#research-ref-3)</sup>
 
-分别建两个运行目录。匹配原始化学图、docking pose（对接位姿）坐标、温度、盐目标、模拟时长预算和所分析的观测量；各自采用其 force field（力场）配套参数和切换方式。比较各重复的配体 RMSD、接触、密度分布与不确定度。已实测的是公开 AMBER CPU 短测试。配对的 CGenFF 分支需先取得已核查的 stream 及相应普通截断移植包。
+分别建两个运行目录。匹配原始化学图、对接位姿（docking pose）坐标、温度、盐目标、模拟时长预算和所分析的观测量；各自采用其 force field（力场）配套参数和切换方式。比较各重复的配体 RMSD、接触、密度分布与不确定度。已实测的是公开 AMBER CPU 短测试。配对的 CGenFF 分支需先取得已核查的 stream 及相应普通截断移植包。
 
 | 比较前记录 | 如何保证可比性 |
 | --- | --- |
-| 起始结构 | 两条分支归档相同的 receptor（受体）模型、配体微观状态、重原子对应关系和 docking pose（对接位姿）。核对参数化带来的坐标差异。 |
+| 起始结构 | 两条分支归档相同的 receptor（受体）模型、配体微观状态、重原子对应关系和对接位姿。核对参数化带来的坐标差异。 |
 | 参数与运行输入 | 两条分支分别归档 force field（力场）文件、配体参数、水和离子、处理后的 MDP 与展开的 topology（拓扑）。对齐时长和热力学目标，并各自保留配套的非键合与溶剂设置。 |
 | 分析 | 即使 topology（拓扑）中的原子编号不同，也使用对应的重原子与链和残基标识。采用相同蛋白原子组叠合，并统一分析窗口、帧间隔与接触定义。先分别汇总独立重复，再比较分布。 |
 
@@ -96,7 +96,7 @@ gmx_MMPBSA -nogui -i charmm_pbsa.in -cs md.tpr -ct charmm_window.xtc -ci index.n
 
 运行前按已核对的索引设置两个组编号变量。[端点法教程](ANALYSIS.zh-CN.md#endpoint-energy)给出输入格式和环境方法。四帧设置用于说明软件兼容性核验。上游示例使用 `Protein` 与 `JZ4` 两组、`com.tpr`、`com_traj.xtc` 和带有 `toppar/` 配套文件的 `topol.top`。扩大分析窗前，先核对摘要与逐帧 CSV 对应的组和帧数。这里的设置已对照上游示例。本仓库尚无独立的 CHARMM 端点法实测结果。<sup>[R8](#research-ref-8)</sup>
 
-相对炼金结合自由能适合定义明确、参数化一致并已确定原子映射的同系列配体。绝对结合自由能需要单独的约束和标准态方案。两种方案均需诊断状态重叠与收敛。AI 对接模型可用于补充候选 docking pose（对接位姿），并通过独立重对接和化学、几何核查验证。<sup>[R9](#research-ref-9)</sup>
+相对炼金结合自由能适合定义明确、参数化一致并已确定原子映射的同系列配体。绝对结合自由能需要单独的约束和标准态方案。两种方案均需诊断状态重叠与收敛。AI 对接模型可用于补充候选对接位姿，并通过独立重对接和化学、几何核查验证。<sup>[R9](#research-ref-9)</sup>
 
 <a name="research-references"></a>
 

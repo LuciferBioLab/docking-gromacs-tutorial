@@ -12,4 +12,6 @@ make check-docs fixtures
 python -m unittest discover -s tests -v
 ```
 
+`make docs` refreshes the shared synchronization date when the generated pages change. Commit `docs/metadata.json` with the pages. The archived CPU verification link records the earlier run independently.
+
 For changes to scientific commands, record the tool version and whether you exercised the command on a public fixture. Add the source to [References](docs/REFERENCES.md). Contributions use the applicable terms in [LICENSE](LICENSE).

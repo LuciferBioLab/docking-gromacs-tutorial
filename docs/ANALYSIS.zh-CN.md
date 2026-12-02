@@ -2,7 +2,7 @@
 
 [English](ANALYSIS.md) · **简体中文**
 
-中英文同步于 2026-11-29。[已验证的工作流提交](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914)。
+中英文同步于 2026-12-02。[CPU 参考流程验证提交](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914)。
 
 [仓库首页](../README.zh-CN.md#contents)
 
@@ -332,7 +332,7 @@ read -r -p 'Ligand group number: ' ligand_group
 复杂 receptor（受体）、常见报错及网课流程对照见独立排错页。需要先定位故障时，从[报错索引](TROUBLESHOOTING.zh-CN.md#triage)进入。
 
 - [复杂 receptor（受体）与膜体系](TROUBLESHOOTING.zh-CN.md#complex-systems)
-- [对接与 docking pose（对接位姿）恢复](TROUBLESHOOTING.zh-CN.md#docking-errors) · [topology（拓扑）与 force field（力场）](TROUBLESHOOTING.zh-CN.md#topology-errors)
+- [对接与对接位姿（docking pose）恢复](TROUBLESHOOTING.zh-CN.md#docking-errors) · [topology（拓扑）与 force field（力场）](TROUBLESHOOTING.zh-CN.md#topology-errors)
 - [平衡与轨迹](TROUBLESHOOTING.zh-CN.md#simulation-errors) · [GPU、服务器和续跑](TROUBLESHOOTING.zh-CN.md#server-errors)
 - [网课错误流程图](TROUBLESHOOTING.zh-CN.md#tutorial-error-flow) · [Chem3D–ADT–PyMOL 对照](TROUBLESHOOTING.zh-CN.md#chem3d-pymol-topology)
 
@@ -374,3 +374,14 @@ conda run -n docktools python -m pip freeze > qc/docktools-pip.txt
 ![1IEP 搜索盒、口袋和短测试轨迹](../assets/1iep-diagnostics.zh-CN.png)
 
 图 3. 左：Vina 对接盒（外框）与 receptor（受体）Cα 原子的 XY 投影。中：单帧复合物中配体重原子（红色）与 4 Å 内的蛋白重原子（蓝色）。右：2 ps 生产段按蛋白叠合后的配体 RMSD。投影供几何核对，短运行用于验证软件和文件交接。[制图脚本](../scripts/render_example.py) · [口袋注释与逐帧指纹](RESEARCH.zh-CN.md#interaction-analysis)
+
+<a name="legacy-analysis"></a>
+
+## 附录 · GROMACS 2023.2 分析兼容命令
+
+旧版输入可由 GROMACS 2023.2 读取时使用本附录。主流程使用 GROMACS 2026.3。2023.2 中 `gyrate` 和 `hbond` 通过交互菜单选索引组。计算回转半径时选 `Protein`，计算氢键时依次选 `Protein` 和 `Ligand`。对照的数据使用同一版本和已记录的指标定义。比较新旧接口的数据前，核对单位和几何判据。[2023.2 gyrate](https://manual.gromacs.org/2023.2/onlinehelp/gmx-gyrate.html) · [2023.2 hbond](https://manual.gromacs.org/2023.2/onlinehelp/gmx-hbond.html)
+
+```bash
+gmx gyrate -s md.tpr -f centered.xtc -n index.ndx -o rg.xvg
+gmx hbond -s md.tpr -f centered.xtc -n index.ndx -num hbond.xvg
+```

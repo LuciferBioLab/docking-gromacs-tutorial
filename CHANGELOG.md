@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Added histidine handoff checks and documented the archived 1IEP protonation discrepancy.
+- Checked Vina model scores and batch outputs, read ACPYPE charge from the pose SDF, and made the full-system trajectory setting explicit.
 - Guarded checkpoint restarts and checked final steps in the public CPU example's validation scripts.
 - Added the Vina-GPU 2.1 OpenCL example and documented the Uni-Dock 1.2.0 grid limit.
 - Corrected 100 ns XTC frame counts and added a storage and time budget based on the short CPU reference.

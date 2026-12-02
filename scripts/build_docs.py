@@ -2,14 +2,17 @@
 
 import argparse
 import json
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT / "docs" / "source"
+METADATA = SOURCES.parent / "metadata.json"
 
 
-def build(check=False, dry_run=False):
-    stale = []
+def render(metadata):
+    synchronized = metadata["synchronized_on"]
+    commit = metadata["setup_verified_at"]
     for source in sorted(SOURCES.glob("*.json")):
         spec = json.loads(source.read_text(encoding="utf-8"))
         paths = spec["output"]
@@ -18,28 +21,34 @@ def build(check=False, dry_run=False):
                 block["shared"] if "shared" in block else block[language]
                 for block in spec["blocks"]
             ).rstrip() + "\n"
-            if spec.get("paired_on"):
-                date = spec["paired_on"]
-                url = spec["setup_verified_at"]
-                stamp = (
-                    f"Languages synchronized {date}. [Verified workflow commit]({url})."
-                    if language == "en" else
-                    f"中英文同步于 {date}。[已验证的工作流提交]({url})。"
-                )
-                title, switch, body = expected.split("\n\n", 2)
-                expected = "\n\n".join((title, switch, stamp, body))
-            dest = ROOT / paths[language]
-            if dry_run:
-                print(dest.relative_to(ROOT))
-                continue
-            if check:
-                if not dest.is_file() or dest.read_text(encoding="utf-8") != expected:
-                    stale.append(str(dest.relative_to(ROOT)))
-            else:
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                dest.write_text(expected, encoding="utf-8")
-    if stale:
-        raise SystemExit("Regenerate with make docs: " + ", ".join(stale))
+            stamp = (
+                f"Languages synchronized {synchronized}. [CPU reference verification commit]({commit})."
+                if language == "en" else
+                f"中英文同步于 {synchronized}。[CPU 参考流程验证提交]({commit})。"
+            )
+            title, switch, body = expected.split("\n\n", 2)
+            yield ROOT / paths[language], "\n\n".join((title, switch, stamp, body))
+
+
+def build(check=False, dry_run=False):
+    metadata = json.loads(METADATA.read_text(encoding="utf-8"))
+    date.fromisoformat(metadata["synchronized_on"])
+    pages = dict(render(metadata))
+    if dry_run:
+        print(*(path.relative_to(ROOT) for path in pages), sep="\n")
+        return
+    stale = [path for path, body in pages.items()
+             if not path.is_file() or path.read_text(encoding="utf-8") != body]
+    if not stale:
+        return
+    if check:
+        raise SystemExit("Regenerate with make docs: " + ", ".join(str(path.relative_to(ROOT)) for path in stale))
+
+    metadata["synchronized_on"] = datetime.now(timezone.utc).date().isoformat()
+    for path, body in render(metadata):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body, encoding="utf-8")
+    METADATA.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

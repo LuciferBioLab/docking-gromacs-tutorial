@@ -2,7 +2,7 @@
 
 [English](SIMULATION.md) · **简体中文**
 
-中英文同步于 2026-11-29。[已验证的工作流提交](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914)。
+中英文同步于 2026-12-02。[CPU 参考流程验证提交](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914)。
 
 [仓库首页](../README.zh-CN.md#contents)
 
@@ -18,7 +18,7 @@
 
 ### 建盒、溶剂化和离子
 
-按所选路线先执行一个建盒命令。以下示例使用 AMBER 1.2 nm 或 CHARMM 1.4 nm 的初始溶质到盒边距。按实际盒形、截断和溶质尺寸验证周期映像间距。
+按所选力场执行一种建盒命令。菱形十二面体的盒矢量长度为溶质最大直径加两倍 `-d`。CHARMM 截断示例选择 `-d 1.4` nm 作为初始溶剂边距，`rvdw = rcoulomb = 1.2` nm 是非键短程截断。AMBER 示例采用 1.2 nm 边距和 1.0 nm 截断。预处理前按周期盒尺寸核对短程截断和实际邻居列表半径，平衡期间结合结构和盒尺寸变化检查溶质与周期映像的间距。[GROMACS 2026.3 editconf](https://manual.gromacs.org/2026.3/onlinehelp/gmx-editconf.html) · [周期边界条件](https://manual.gromacs.org/2026.3/reference-manual/algorithms/periodic-boundary-conditions.html)
 
 **环境：** `docking-gromacs`。**预期文件或核查依据：** `boxed.gro`。耗时和磁盘规划见快速入门的分阶段表。
 

@@ -24,7 +24,7 @@ def create(out, profile, seed):
     dynamics = COMMON | {
         "integrator": "md", "dt": 0.002, "tcoupl": "V-rescale", "tc-grps": "System",
         "tau-t": 1.0, "ref-t": 300, "constraint-algorithm": "lincs", "constraints": "h-bonds",
-        "nstenergy": 100, "nstlog": 100, "nstxout-compressed": 100,
+        "nstenergy": 100, "nstlog": 100, "nstxout-compressed": 100, "compressed-x-grps": "System",
     }
     nvt = dynamics | {
         "nsteps": 25000 if quick else 500,

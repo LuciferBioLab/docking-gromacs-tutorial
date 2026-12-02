@@ -2,7 +2,7 @@
 
 **English** · [简体中文](ANALYSIS.zh-CN.md)
 
-Languages synchronized 2026-11-29. [Verified workflow commit](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914).
+Languages synchronized 2026-12-02. [CPU reference verification commit](https://github.com/LuciferBioLab/docking-gromacs-tutorial/commit/d139618900e79f0dc186d3bb64fbe5be4cc25914).
 
 [Repository home](../README.md#contents)
 
@@ -374,3 +374,14 @@ For each final panel, record its system, replicate, source files, plotting tool 
 ![1IEP search box, pocket and smoke trajectory](../assets/1iep-diagnostics.png)
 
 Figure 3. Left: XY projection of the Vina box (outline) and receptor Cα atoms. Middle: one complex frame with ligand heavy atoms (red) and protein heavy atoms within 4 Å (blue). Right: protein-aligned ligand RMSD during 2 ps of production. The projection is for geometry review and the short run is for software and file validation. [Rendering script](../scripts/render_example.py) · [Pocket annotations and frame fingerprints](RESEARCH.md#interaction-analysis)
+
+<a name="legacy-analysis"></a>
+
+## Appendix · GROMACS 2023.2 analysis compatibility
+
+Use this appendix for legacy input readable by GROMACS 2023.2. Keep the main analysis workflow on GROMACS 2026.3. In 2023.2, `gyrate` and `hbond` use interactive index groups. Select `Protein` for gyration, then `Protein` and `Ligand` for hydrogen bonds. Use one version and a documented definition across the series you compare. Recheck units and geometry before comparing values from the two interfaces. [2023.2 gyrate](https://manual.gromacs.org/2023.2/onlinehelp/gmx-gyrate.html) · [2023.2 hbond](https://manual.gromacs.org/2023.2/onlinehelp/gmx-hbond.html)
+
+```bash
+gmx gyrate -s md.tpr -f centered.xtc -n index.ndx -o rg.xvg
+gmx hbond -s md.tpr -f centered.xtc -n index.ndx -num hbond.xvg
+```
